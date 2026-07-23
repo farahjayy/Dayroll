@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhotoSweep</title>
+<style>
+  :root {
+    --bg: #14161a;
+    --panel: #1c1f26;
+    --panel-2: #23272f;
+    --text: #eef0f3;
+    --muted: #8a90a0;
+    --keep: #33c17a;
+    --delete: #e05a5a;
+    --maybe: #e0b23a;
+    --accent: #5b8cff;
+    --border: #2c303a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: 0.3px;
+    color: var(--text);
+  }
+  header h1 span { color: var(--accent); }
+  .spacer { flex: 1; }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+  button:hover { background: #2b303a; }
+  button:active { transform: scale(0.96); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #4a7bef; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .field input[type="number"] {
+    width: 64px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+
+  /* ---------- Stage ---------- */
+  #stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 16px;
+    min-height: 0;
+  }
+
+  #counter {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  #counter b { color: var(--text); }
+
+  #card-stack {
+    position: relative;
+    width: min(92vw, 560px);
+    height: min(64vh, 640px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #card {
+    position: absolute;
+    inset: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
+  #card.dragging { cursor: grabbing; }
+  #card.animating { transition: transform 0.28s ease; }
+
+  #card img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+
+  #unsupported {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 30px;
+    text-align: center;
+  }
+  #unsupported .icon { font-size: 46px; opacity: 0.7; }
+  #unsupported .name { font-weight: 600; word-break: break-all; }
+  #unsupported .hint { font-size: 13px; color: var(--muted); max-width: 320px; }
+
+  .stamp {
+    position: absolute;
+    top: 28px;
+    padding: 6px 16px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    border: 4px solid;
+    border-radius: 10px;
+    opacity: 0;
+    transform: rotate(-14deg);
+    pointer-events: none;
+    text-transform: uppercase;
+  }
+  .stamp.keep { right: 24px; border-color: var(--keep); color: var(--keep); transform: rotate(14deg); }
+  .stamp.delete { left: 24px; border-color: var(--delete); color: var(--delete); transform: rotate(-14deg); }
+  .stamp.maybe { left: 50%; transform: translateX(-50%) rotate(0deg); border-color: var(--maybe); color: var(--maybe); top: auto; bottom: 24px; }
+
+  /* ---------- Controls ---------- */
+  #controls {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-top: 22px;
+  }
+  .ctrl-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+  }
+  .ctrl-btn.delete:hover { background: var(--delete); border-color: var(--delete); }
+  .ctrl-btn.keep:hover { background: var(--keep); border-color: var(--keep); }
+  .ctrl-btn.maybe:hover { background: var(--maybe); border-color: var(--maybe); }
+  .ctrl-btn.undo { width: 44px; height: 44px; font-size: 17px; }
+  .ctrl-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 4px;
+  }
+  .ctrl-wrap { display: flex; flex-direction: column; align-items: center; }
+
+  /* ---------- Overlays ---------- */
+  #empty-state, #loading-state, #done-state {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    text-align: center;
+    max-width: 420px;
+  }
+  #empty-state h2, #done-state h2 { margin: 0; font-size: 20px; }
+  #empty-state p, #loading-state p, #done-state p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 28px;
+    max-width: 360px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+  }
+  .modal h3 { margin: 0 0 8px; font-size: 17px; }
+  .modal p { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .modal .row { display: flex; gap: 10px; justify-content: center; }
+
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 60;
+    max-width: 80vw;
+    text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+  footer {
+    padding: 6px 18px 10px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  kbd {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 11px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Photo<span>Sweep</span></h1>
+    <button id="select-folder-btn" class="primary">Select Folder</button>
+    <div class="field">
+      <label for="batch-size-input">Batch size</label>
+      <input type="number" id="batch-size-input" min="1" step="1" value="200">
+    </div>
+    <div class="spacer"></div>
+    <div id="folder-name" class="field" style="color:var(--text)"></div>
+  </header>
+
+  <div id="stage">
+    <div id="counter" style="display:none;"></div>
+
+    <div id="card-stack">
+      <div id="card">
+        <img id="photo" alt="">
+        <div id="unsupported">
+          <div class="icon">&#128247;</div>
+          <div class="name" id="unsupported-name"></div>
+          <div class="hint">Preview unavailable &mdash; sort using the Keep / Delete / Maybe buttons or arrow keys.</div>
+        </div>
+        <div class="stamp keep">Keep</div>
+        <div class="stamp delete">Delete</div>
+        <div class="stamp maybe">Maybe</div>
+      </div>
+
+      <div id="empty-state">
+        <h2>Select a folder to begin</h2>
+        <p>Click <b>Select Folder</b> above and choose the folder containing the photos you want to sort. This app works only in Chrome or Edge.</p>
+      </div>
+
+      <div id="loading-state">
+        <p id="loading-text">Indexing photos&hellip;</p>
+      </div>
+
+      <div id="done-state">
+        <h2>All done!</h2>
+        <p>Every photo in this folder has been sorted into <b>keep</b>, <b>delete</b>, or <b>maybe</b>. Open the <b>delete</b> folder whenever you're ready to permanently remove those files.</p>
+      </div>
+    </div>
+
+    <div id="controls" style="display:none;">
+      <div class="ctrl-wrap">
+        <button class="ctrl-btn delete" id="btn-delete" title="Delete (&larr;)">&#10006;</button>
+        <div class="ctrl-label">Delete</div>
+      </div>
+      <div class="ctrl-wrap">
+        <button class="ctrl-btn maybe" id="btn-maybe" title="Maybe (&uarr;/&darr;)">?</button>
+        <div class="ctrl-label">Maybe</div>
+      </div>
+      <div class="ctrl-wrap">
+        <button class="ctrl-btn undo" id="btn-undo" title="Undo (Ctrl+Z)">&#8630;</button>
+        <div class="ctrl-label">Undo</div>
+      </div>
+      <div class="ctrl-wrap">
+        <button class="ctrl-btn keep" id="btn-keep" title="Keep (&rarr;)">&#10003;</button>
+        <div class="ctrl-label">Keep</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <kbd>&larr;</kbd> Delete &nbsp; <kbd>&rarr;</kbd> Keep &nbsp; <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> Maybe &nbsp; <kbd>Ctrl+Z</kbd> Undo
+  </footer>
+</div>
+
+<div class="modal-backdrop" id="batch-modal-backdrop">
+  <div class="modal">
+    <h3>Batch complete</h3>
+    <p id="batch-modal-text">You've sorted this batch. Load the next batch to keep going?</p>
+    <div class="row">
+      <button id="batch-modal-no">Not now</button>
+      <button id="batch-modal-yes" class="primary">Load next batch</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Config ----------
+  const SUPPORTED_EXT = new Set(["jpg","jpeg","png","gif","webp","bmp","avif","svg","apng"]);
+  const UNSUPPORTED_IMAGE_EXT = new Set(["heic","heif","tif","tiff","cr2","cr3","nef","arw","dng","raf","rw2","orf","psd"]);
+  const ALL_IMAGE_EXT = new Set([...SUPPORTED_EXT, ...UNSUPPORTED_IMAGE_EXT]);
+  const SUBFOLDERS = ["keep", "delete", "maybe"];
+  const DEFAULT_BATCH_SIZE = 200;
+
+  // ---------- State ----------
+  let rootHandle = null;
+  let subHandles = {}; // { keep, delete, maybe }
+  let queue = [];       // [{ name, ext, dateTaken }] sorted oldest-first, whole folder
+  let currentIndex = 0;
+  let batchSize = DEFAULT_BATCH_SIZE;
+  let batchStart = 0;
+  let batchEnd = 0;
+  let undoStack = [];   // [{ name, ext, dateTaken, fromDest, queuePos }]
+  let currentObjectUrl = null;
+  let dragState = null;
+
+  // ---------- DOM ----------
+  const el = (id) => document.getElementById(id);
+  const selectFolderBtn = el("select-folder-btn");
+  const batchSizeInput = el("batch-size-input");
+  const folderNameEl = el("folder-name");
+  const counterEl = el("counter");
+  const cardEl = el("card");
+  const photoEl = el("photo");
+  const unsupportedEl = el("unsupported");
+  const unsupportedNameEl = el("unsupported-name");
+  const emptyStateEl = el("empty-state");
+  const loadingStateEl = el("loading-state");
+  const loadingTextEl = el("loading-text");
+  const doneStateEl = el("done-state");
+  const controlsEl = el("controls");
+  const btnDelete = el("btn-delete");
+  const btnKeep = el("btn-keep");
+  const btnMaybe = el("btn-maybe");
+  const btnUndo = el("btn-undo");
+  const batchModalBackdrop = el("batch-modal-backdrop");
+  const batchModalText = el("batch-modal-text");
+  const batchModalYes = el("batch-modal-yes");
+  const batchModalNo = el("batch-modal-no");
+  const toastEl = el("toast");
+  const stampKeep = cardEl.querySelector(".stamp.keep");
+  const stampDelete = cardEl.querySelector(".stamp.delete");
+  const stampMaybe = cardEl.querySelector(".stamp.maybe");
+
+  function showToast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove("show"), ms || 2200);
+  }
+
+  function getExt(name) {
+    const i = name.lastIndexOf(".");
+    return i === -1 ? "" : name.slice(i + 1).toLowerCase();
+  }
+
+  // ---------- Minimal EXIF DateTimeOriginal reader (JPEG only) ----------
+  async function getDateTaken(file) {
+    const ext = getExt(file.name);
+    if (ext !== "jpg" && ext !== "jpeg") return file.lastModified;
+    try {
+      const head = await file.slice(0, 131072).arrayBuffer();
+      const view = new DataView(head);
+      if (view.getUint16(0) !== 0xFFD8) return file.lastModified;
+      let offset = 2;
+      while (offset + 4 <= view.byteLength) {
+        if (view.getUint8(offset) !== 0xFF) break;
+        const marker = view.getUint8(offset + 1);
+        if (marker === 0xE1) {
+          const segLength = view.getUint16(offset + 2);
+          const segStart = offset + 4;
+          if (segStart + 6 <= view.byteLength &&
+              view.getUint32(segStart) === 0x45786966 &&
+              view.getUint16(segStart + 4) === 0x0000) {
+            const tiffStart = segStart + 6;
+            const bo = view.getUint16(tiffStart);
+            const little = bo === 0x4949;
+            if (bo === 0x4949 || bo === 0x4D4D) {
+              const ifd0Offset = tiffStart + view.getUint32(tiffStart + 4, little);
+              const dateStr = readDateFromIFD(view, tiffStart, ifd0Offset, little);
+              if (dateStr) {
+                const parsed = parseExifDate(dateStr);
+                if (parsed) return parsed;
+              }
+            }
+          }
+          offset += 2 + segLength;
+        } else if (marker === 0xD8 || (marker >= 0xD0 && marker <= 0xD9)) {
+          offset += 2;
+        } else if (marker === 0xDA) {
+          break; // start of scan, no more metadata markers before this
+        } else {
+          const segLength = view.getUint16(offset + 2);
+          if (segLength < 2) break;
+          offset += 2 + segLength;
+        }
+      }
+    } catch (e) {
+      // fall through to lastModified
+    }
+    return file.lastModified;
+  }
+
+  function readIFDEntries(view, ifdOffset, little) {
+    if (ifdOffset + 2 > view.byteLength) return [];
+    const count = view.getUint16(ifdOffset, little);
+    const entries = [];
+    for (let i = 0; i < count; i++) {
+      const entryOffset = ifdOffset + 2 + i * 12;
+      if (entryOffset + 12 > view.byteLength) break;
+      entries.push({
+        tag: view.getUint16(entryOffset, little),
+        type: view.getUint16(entryOffset + 2, little),
+        numValues: view.getUint32(entryOffset + 4, little),
+        valueOffsetField: entryOffset + 8,
+      });
+    }
+    return entries;
+  }
+
+  function getAsciiValue(view, tiffStart, entry, little) {
+    if (entry.type !== 2) return null;
+    let dataOffset;
+    if (entry.numValues <= 4) {
+      dataOffset = entry.valueOffsetField;
+    } else {
+      dataOffset = tiffStart + view.getUint32(entry.valueOffsetField, little);
+    }
+    let str = "";
+    for (let i = 0; i < entry.numValues - 1; i++) {
+      if (dataOffset + i >= view.byteLength) break;
+      const code = view.getUint8(dataOffset + i);
+      if (code === 0) break;
+      str += String.fromCharCode(code);
+    }
+    return str || null;
+  }
+
+  function readDateFromIFD(view, tiffStart, ifd0Offset, little) {
+    const entries = readIFDEntries(view, ifd0Offset, little);
+    let dateTimeEntry = null;
+    let exifIFDOffset = null;
+    for (const e of entries) {
+      if (e.tag === 0x0132) dateTimeEntry = e;
+      if (e.tag === 0x8769) exifIFDOffset = tiffStart + view.getUint32(e.valueOffsetField, little);
+    }
+    if (exifIFDOffset != null) {
+      const exifEntries = readIFDEntries(view, exifIFDOffset, little);
+      for (const e of exifEntries) {
+        if (e.tag === 0x9003 || e.tag === 0x9004) {
+          const val = getAsciiValue(view, tiffStart, e, little);
+          if (val) return val;
+        }
+      }
+    }
+    if (dateTimeEntry) return getAsciiValue(view, tiffStart, dateTimeEntry, little);
+    return null;
+  }
+
+  function parseExifDate(str) {
+    const m = str.match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+    if (!m) return null;
+    const dt = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+    const t = dt.getTime();
+    return isNaN(t) ? null : t;
+  }
+
+  // ---------- Folder handling ----------
+  async function pickFolder() {
+    if (!window.showDirectoryPicker) {
+      alert("Your browser doesn't support folder access. Please use Chrome or Edge.");
+      return;
+    }
+    try {
+      rootHandle = await window.showDirectoryPicker();
+    } catch (e) {
+      return; // user cancelled
+    }
+    folderNameEl.textContent = rootHandle.name;
+    subHandles = {};
+    for (const name of SUBFOLDERS) {
+      subHandles[name] = await rootHandle.getDirectoryHandle(name, { create: true });
+    }
+    undoStack = [];
+    updateUndoButton();
+    await indexFolder();
+  }
+
+  async function indexFolder() {
+    setState("loading");
+    loadingTextEl.textContent = "Indexing photos…";
+    const items = [];
+    for await (const [name, handle] of rootHandle.entries()) {
+      if (handle.kind !== "file") continue;
+      const ext = getExt(name);
+      if (!ALL_IMAGE_EXT.has(ext)) continue;
+      items.push({ name, handle, ext });
+    }
+
+    const withDates = [];
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      loadingTextEl.textContent = `Reading capture dates… (${i + 1}/${items.length})`;
+      let dateTaken;
+      try {
+        const file = await item.handle.getFile();
+        dateTaken = await getDateTaken(file);
+      } catch (e) {
+        dateTaken = 0;
+      }
+      withDates.push({ name: item.name, ext: item.ext, dateTaken });
+    }
+
+    withDates.sort((a, b) => a.dateTaken - b.dateTaken);
+    queue = withDates;
+    currentIndex = 0;
+    batchSize = Math.max(1, parseInt(batchSizeInput.value, 10) || DEFAULT_BATCH_SIZE);
+    batchStart = 0;
+    batchEnd = Math.min(batchSize, queue.length);
+    undoStack = [];
+    updateUndoButton();
+
+    if (queue.length === 0) {
+      setState("empty-no-photos");
+    } else {
+      setState("sorting");
+      showCurrentPhoto();
+    }
+  }
+
+  // ---------- UI states ----------
+  function setState(state) {
+    emptyStateEl.style.display = "none";
+    loadingStateEl.style.display = "none";
+    doneStateEl.style.display = "none";
+    cardEl.style.display = "none";
+    controlsEl.style.display = "none";
+    counterEl.style.display = "none";
+
+    if (state === "initial") {
+      emptyStateEl.style.display = "flex";
+    } else if (state === "loading") {
+      loadingStateEl.style.display = "flex";
+    } else if (state === "sorting") {
+      cardEl.style.display = "flex";
+      controlsEl.style.display = "flex";
+      counterEl.style.display = "block";
+    } else if (state === "done" || state === "empty-no-photos") {
+      doneStateEl.style.display = "flex";
+      if (state === "empty-no-photos") {
+        doneStateEl.querySelector("h2").textContent = "No photos found";
+        doneStateEl.querySelector("p").innerHTML =
+          "This folder doesn't have any image files directly inside it (subfolders aren't scanned). Select a different folder to continue.";
+      } else {
+        doneStateEl.querySelector("h2").textContent = "All done!";
+        doneStateEl.querySelector("p").innerHTML =
+          "Every photo in this folder has been sorted into <b>keep</b>, <b>delete</b>, or <b>maybe</b>. Open the <b>delete</b> folder whenever you're ready to permanently remove those files.";
+      }
+    }
+  }
+
+  function updateCounter() {
+    const inBatchLeft = batchEnd - currentIndex;
+    const batchTotal = batchEnd - batchStart;
+    const overallLeft = queue.length - currentIndex;
+    counterEl.innerHTML =
+      `<b>${inBatchLeft}</b> of <b>${batchTotal}</b> left in this batch &nbsp;&middot;&nbsp; <b>${overallLeft}</b> remaining overall`;
+  }
+
+  // ---------- Showing photos ----------
+  function resetCardTransform() {
+    cardEl.classList.remove("animating");
+    cardEl.style.transform = "";
+    stampKeep.style.opacity = 0;
+    stampDelete.style.opacity = 0;
+    stampMaybe.style.opacity = 0;
+  }
+
+  async function showCurrentPhoto() {
+    if (currentObjectUrl) {
+      URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl = null;
+    }
+    resetCardTransform();
+
+    if (currentIndex >= batchEnd) {
+      if (currentIndex >= queue.length) {
+        setState("done");
+      } else {
+        openBatchModal();
+      }
+      return;
+    }
+
+    setState("sorting");
+    updateCounter();
+
+    const item = queue[currentIndex];
+    photoEl.style.display = "none";
+    unsupportedEl.style.display = "none";
+
+    if (UNSUPPORTED_IMAGE_EXT.has(item.ext)) {
+      unsupportedNameEl.textContent = item.name;
+      unsupportedEl.style.display = "flex";
+      return;
+    }
+
+    try {
+      const handle = await rootHandle.getFileHandle(item.name);
+      const file = await handle.getFile();
+      currentObjectUrl = URL.createObjectURL(file);
+      photoEl.onerror = () => {
+        unsupportedNameEl.textContent = item.name;
+        photoEl.style.display = "none";
+        unsupportedEl.style.display = "flex";
+      };
+      photoEl.onload = () => {
+        photoEl.style.display = "block";
+      };
+      photoEl.src = currentObjectUrl;
+    } catch (e) {
+      // File may have been removed/renamed outside the app between indexing and now
+      showToast(`Couldn't open "${item.name}" — skipping.`);
+      currentIndex++;
+      showCurrentPhoto();
+    }
+  }
+
+  // ---------- Batch modal ----------
+  function openBatchModal() {
+    const remaining = queue.length - currentIndex;
+    batchModalText.textContent = remaining > 0
+      ? `You've sorted this batch. ${remaining} photo${remaining === 1 ? "" : "s"} remain overall. Load the next batch?`
+      : "You've sorted this batch.";
+    batchModalBackdrop.style.display = "flex";
+  }
+  function closeBatchModal() {
+    batchModalBackdrop.style.display = "none";
+  }
+  batchModalYes.addEventListener("click", () => {
+    closeBatchModal();
+    batchSize = Math.max(1, parseInt(batchSizeInput.value, 10) || DEFAULT_BATCH_SIZE);
+    batchStart = currentIndex;
+    batchEnd = Math.min(batchStart + batchSize, queue.length);
+    showCurrentPhoto();
+  });
+  batchModalNo.addEventListener("click", () => {
+    closeBatchModal();
+  });
+
+  // ---------- File moves ----------
+  async function uniqueNameFor(dirHandle, name) {
+    const dot = name.lastIndexOf(".");
+    const base = dot === -1 ? name : name.slice(0, dot);
+    const ext = dot === -1 ? "" : name.slice(dot);
+    let candidate = name;
+    let n = 1;
+    // eslint-disable-next-line no-constant-condition
+    while (true) {
+      try {
+        await dirHandle.getFileHandle(candidate, { create: false });
+        candidate = `${base} (${n})${ext}`;
+        n++;
+      } catch (e) {
+        return candidate;
+      }
+    }
+  }
+
+  async function moveFile(sourceDirHandle, fileName, destDirHandle) {
+    const fileHandle = await sourceDirHandle.getFileHandle(fileName);
+    const file = await fileHandle.getFile();
+    const finalName = await uniqueNameFor(destDirHandle, fileName);
+    const newHandle = await destDirHandle.getFileHandle(finalName, { create: true });
+    const writable = await newHandle.createWritable();
+    await writable.write(file);
+    await writable.close();
+    await sourceDirHandle.removeEntry(fileName);
+    return finalName;
+  }
+
+  async function decide(action) {
+    if (currentIndex >= batchEnd) return;
+    const item = queue[currentIndex];
+    const destHandle = subHandles[action];
+    try {
+      const finalName = await moveFile(rootHandle, item.name, destHandle);
+      undoStack.push({
+        originalName: item.name,
+        finalName,
+        dest: action,
+        queuePos: currentIndex,
+        ext: item.ext,
+        dateTaken: item.dateTaken,
+      });
+      updateUndoButton();
+      currentIndex++;
+      showCurrentPhoto();
+    } catch (e) {
+      showToast(`Couldn't move "${item.name}": ${e.message || e}`);
+    }
+  }
+
+  async function undo() {
+    if (undoStack.length === 0) return;
+    const last = undoStack.pop();
+    updateUndoButton();
+    try {
+      const destHandle = subHandles[last.dest];
+      const restoredName = await moveFile(destHandle, last.finalName, rootHandle);
+      currentIndex = last.queuePos;
+      queue[currentIndex] = {
+        name: restoredName,
+        ext: last.ext,
+        dateTaken: last.dateTaken,
+      };
+      if (currentIndex >= batchEnd && currentIndex < queue.length) {
+        batchEnd = Math.min(batchEnd + 1, queue.length);
+      }
+      showToast(`Undone: "${restoredName}" restored.`);
+      showCurrentPhoto();
+    } catch (e) {
+      showToast(`Couldn't undo: ${e.message || e}`);
+    }
+  }
+
+  function updateUndoButton() {
+    btnUndo.disabled = undoStack.length === 0;
+  }
+
+  // ---------- Swipe / drag ----------
+  const SWIPE_THRESHOLD = 110;
+
+  function onPointerDown(e) {
+    if (currentIndex >= batchEnd) return;
+    cardEl.classList.remove("animating");
+    cardEl.classList.add("dragging");
+    dragState = { startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, pointerId: e.pointerId };
+    cardEl.setPointerCapture(e.pointerId);
+  }
+  function onPointerMove(e) {
+    if (!dragState) return;
+    dragState.dx = e.clientX - dragState.startX;
+    dragState.dy = e.clientY - dragState.startY;
+    const rotate = dragState.dx / 20;
+    cardEl.style.transform = `translate(${dragState.dx}px, ${dragState.dy}px) rotate(${rotate}deg)`;
+
+    const absX = Math.abs(dragState.dx);
+    const absY = Math.abs(dragState.dy);
+    stampKeep.style.opacity = 0;
+    stampDelete.style.opacity = 0;
+    stampMaybe.style.opacity = 0;
+    if (absX > absY) {
+      const strength = Math.min(absX / SWIPE_THRESHOLD, 1);
+      if (dragState.dx > 20) stampKeep.style.opacity = strength;
+      else if (dragState.dx < -20) stampDelete.style.opacity = strength;
+    } else {
+      const strength = Math.min(absY / SWIPE_THRESHOLD, 1);
+      if (absY > 20) stampMaybe.style.opacity = strength;
+    }
+  }
+  function onPointerUp(e) {
+    if (!dragState) return;
+    const { dx, dy } = dragState;
+    cardEl.classList.remove("dragging");
+    cardEl.classList.add("animating");
+    dragState = null;
+
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+
+    if (absX < SWIPE_THRESHOLD && absY < SWIPE_THRESHOLD) {
+      cardEl.style.transform = "";
+      stampKeep.style.opacity = 0;
+      stampDelete.style.opacity = 0;
+      stampMaybe.style.opacity = 0;
+      return;
+    }
+
+    if (absX > absY) {
+      if (dx > 0) flyOutAndDecide("keep", 1, 0);
+      else flyOutAndDecide("delete", -1, 0);
+    } else {
+      flyOutAndDecide("maybe", 0, dy > 0 ? 1 : -1);
+    }
+  }
+
+  function flyOutAndDecide(action, dirX, dirY) {
+    const flyX = dirX * window.innerWidth;
+    const flyY = dirY * window.innerHeight * 0.6;
+    cardEl.style.transform = `translate(${flyX}px, ${flyY}px) rotate(${dirX * 30}deg)`;
+    setTimeout(() => decide(action), 180);
+  }
+
+  cardEl.addEventListener("pointerdown", onPointerDown);
+  cardEl.addEventListener("pointermove", onPointerMove);
+  cardEl.addEventListener("pointerup", onPointerUp);
+  cardEl.addEventListener("pointercancel", onPointerUp);
+
+  // ---------- Buttons ----------
+  selectFolderBtn.addEventListener("click", pickFolder);
+  btnDelete.addEventListener("click", () => flyOutAndDecide("delete", -1, 0));
+  btnKeep.addEventListener("click", () => flyOutAndDecide("keep", 1, 0));
+  btnMaybe.addEventListener("click", () => flyOutAndDecide("maybe", 0, 1));
+  btnUndo.addEventListener("click", undo);
+
+  // ---------- Keyboard ----------
+  window.addEventListener("keydown", (e) => {
+    if (e.ctrlKey && (e.key === "z" || e.key === "Z")) {
+      e.preventDefault();
+      undo();
+      return;
+    }
+    if (batchModalBackdrop.style.display === "flex") return;
+    if (currentIndex >= batchEnd) return;
+
+    switch (e.key) {
+      case "ArrowRight": flyOutAndDecide("keep", 1, 0); break;
+      case "ArrowLeft": flyOutAndDecide("delete", -1, 0); break;
+      case "ArrowUp": flyOutAndDecide("maybe", 0, -1); break;
+      case "ArrowDown": flyOutAndDecide("maybe", 0, 1); break;
+    }
+  });
+
+  // ---------- Init ----------
+  setState("initial");
+})();
+</script>
+</body>
+</html>
