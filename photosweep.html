@@ -270,16 +270,194 @@
     padding: 1px 5px;
     font-size: 11px;
   }
+
+  /* ---------- Mode Switcher ---------- */
+  .mode-switcher {
+    display: flex;
+    gap: 4px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+  }
+  .mode-btn {
+    background: transparent;
+    border: none;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 6px;
+    color: var(--muted);
+  }
+  .mode-btn:hover { background: rgba(255,255,255,0.06); }
+  .mode-btn.active { background: var(--accent); color: #fff; }
+
+  /* ---------- Dedupe Mode ---------- */
+  #dedupe-stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px;
+    overflow: hidden;
+  }
+  #dedupe-setup, #dedupe-no-groups, #dedupe-all-done {
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  #dedupe-setup h2, #dedupe-no-groups h2, #dedupe-all-done h2 { margin: 0; font-size: 20px; }
+  .dedupe-hint { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  #dedupe-folder-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  #dedupe-folder-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    text-align: left;
+  }
+  #dedupe-folder-list li .folder-name { flex: 1; word-break: break-all; }
+  #dedupe-folder-list li button { padding: 4px 8px; font-size: 12px; }
+
+  #dedupe-progress {
+    max-width: 420px;
+    width: 100%;
+    margin: auto;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .progress-track {
+    height: 8px;
+    border-radius: 5px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.15s ease;
+  }
+
+  #dedupe-results {
+    width: 100%;
+    max-width: 720px;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  #dedupe-results-summary { font-size: 13px; color: var(--muted); text-align: center; }
+  #dedupe-results-summary b { color: var(--text); }
+  #dedupe-groups {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 2px 20px;
+  }
+
+  .dedupe-group {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .dedupe-group.confirmed { opacity: 0.45; pointer-events: none; }
+  .dedupe-group-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .dedupe-group-head .group-title { font-size: 13px; font-weight: 600; flex: 1; }
+  .dedupe-group-items { display: flex; flex-wrap: wrap; gap: 10px; }
+  .dedupe-item {
+    width: 130px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--panel-2);
+    position: relative;
+    transition: border-color 0.15s ease;
+  }
+  .dedupe-item.is-keep { border-color: var(--keep); }
+  .dedupe-item .thumb-wrap {
+    width: 100%;
+    height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0d0e11;
+    overflow: hidden;
+  }
+  .dedupe-item img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .dedupe-item .no-preview { font-size: 26px; opacity: 0.6; }
+  .dedupe-item .item-info { padding: 6px 8px; font-size: 11px; color: var(--muted); }
+  .dedupe-item .item-info .dims { color: var(--text); }
+  .dedupe-item .keep-badge {
+    position: absolute;
+    top: 6px; left: 6px;
+    background: var(--keep);
+    color: #06210f;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 5px;
+    display: none;
+  }
+  .dedupe-item.is-keep .keep-badge { display: block; }
+  .tier-badge {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    text-align: center;
+  }
+  .tier-badge.exact { background: rgba(51,193,122,0.18); color: var(--keep); }
+  .tier-badge.high { background: rgba(91,140,255,0.18); color: var(--accent); }
+  .tier-badge.possible { background: rgba(224,178,58,0.18); color: var(--maybe); }
+  .dedupe-group-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 12px; }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
     <h1>Photo<span>Sweep</span></h1>
-    <button id="select-folder-btn" class="primary">Select Folder</button>
-    <div class="field">
-      <label for="batch-size-input">Batch size</label>
-      <input type="number" id="batch-size-input" min="1" step="1" value="200">
+    <div class="mode-switcher">
+      <button id="mode-sort-btn" class="mode-btn active" type="button">Sort Mode</button>
+      <button id="mode-dedupe-btn" class="mode-btn" type="button">Dedupe Mode</button>
+    </div>
+    <div id="sort-header-controls" style="display:contents">
+      <button id="select-folder-btn" class="primary">Select Folder</button>
+      <div class="field">
+        <label for="batch-size-input">Batch size</label>
+        <input type="number" id="batch-size-input" min="1" step="1" value="200">
+      </div>
     </div>
     <div class="spacer"></div>
     <div id="folder-name" class="field" style="color:var(--text)"></div>
@@ -336,8 +514,44 @@
     </div>
   </div>
 
+  <div id="dedupe-stage" style="display:none;">
+
+    <div id="dedupe-setup">
+      <h2>Select folders to check for duplicates</h2>
+      <p class="dedupe-hint">Add one or more folders &mdash; e.g. one per Google Photos account export. They're combined into a single working set for this scan; the app never shows which folder a photo came from.</p>
+      <button id="dedupe-add-folder-btn" class="primary">Add Folder</button>
+      <ul id="dedupe-folder-list"></ul>
+      <button id="dedupe-start-btn" class="primary" disabled>Start Scan</button>
+    </div>
+
+    <div id="dedupe-progress" style="display:none;">
+      <p id="dedupe-progress-label">Indexing folders&hellip;</p>
+      <div class="progress-track"><div id="dedupe-progress-bar" class="progress-fill"></div></div>
+      <p id="dedupe-progress-detail" class="dedupe-hint"></p>
+    </div>
+
+    <div id="dedupe-results" style="display:none;">
+      <div id="dedupe-results-summary"></div>
+      <div id="dedupe-groups"></div>
+    </div>
+
+    <div id="dedupe-no-groups" style="display:none;">
+      <h2>No duplicates found</h2>
+      <p>Every photo in the selected folders looks unique.</p>
+      <button id="dedupe-rescan-btn">Scan different folders</button>
+    </div>
+
+    <div id="dedupe-all-done" style="display:none;">
+      <h2>All groups reviewed</h2>
+      <p>Every duplicate group has been confirmed. Non-kept copies were moved into a <b>delete/</b> folder inside their original source folder &mdash; nothing was permanently deleted.</p>
+      <button id="dedupe-rescan-btn-2">Scan different folders</button>
+    </div>
+
+  </div>
+
   <footer>
-    <kbd>&larr;</kbd> Delete &nbsp; <kbd>&rarr;</kbd> Keep &nbsp; <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> Maybe &nbsp; <kbd>Ctrl+Z</kbd> Undo
+    <span id="footer-sort"><kbd>&larr;</kbd> Delete &nbsp; <kbd>&rarr;</kbd> Keep &nbsp; <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> Maybe &nbsp; <kbd>Ctrl+Z</kbd> Undo</span>
+    <span id="footer-dedupe" style="display:none;">Click a photo in a group to change the suggested keep, then Confirm to move the rest to delete/.</span>
   </footer>
 </div>
 
@@ -365,6 +579,15 @@
   const SUBFOLDERS = ["keep", "delete", "maybe"];
   const DEFAULT_BATCH_SIZE = 200;
 
+  // ---------- Dedupe Config ----------
+  const TIER_EXACT = 2, TIER_HIGH = 1, TIER_POSSIBLE = 0;
+  const DHASH_THRESHOLD = 10;       // max differing bits (out of 64) to count as a perceptual match
+  const CROP_LONG_SIDE = 40;        // grayscale grid size (px, long side) used for crop/screenshot containment search
+  const CROP_MATCH_THRESHOLD = 22;  // max mean-abs grayscale difference (0-255 scale) to count as a possible crop match
+  const CROP_ASPECT_TOLERANCE = 0.15; // max relative aspect-ratio difference to consider a crop candidate
+  const CROP_MIN_AREA_RATIO = 0.5;  // smaller image must retain at least this fraction of the larger image's area
+  const CROP_MAX_DX_RATIO = 0.08;   // horizontal search slack as a fraction of the grid width
+
   // ---------- State ----------
   let rootHandle = null;
   let subHandles = {}; // { keep, delete, maybe }
@@ -376,6 +599,15 @@
   let undoStack = [];   // [{ name, ext, dateTaken, fromDest, queuePos }]
   let currentObjectUrl = null;
   let dragState = null;
+
+  // ---------- Dedupe State ----------
+  let currentMode = "sort";
+  let dedupeFolders = [];   // [{ dirHandle, name, deleteHandle }]
+  let dedupeItems = [];     // flat list across all selected folders
+  let dedupeGroups = [];    // [{ id, itemIdxs, tierByIdx, keepIdx, confirmed }]
+  let dedupeScanToken = 0;  // bumped on every new scan/reset so a stale in-flight scan can bail out
+  let dedupeThumbUrls = new Set();
+  let scratchCanvas = null;
 
   // ---------- DOM ----------
   const el = (id) => document.getElementById(id);
@@ -404,6 +636,30 @@
   const stampKeep = cardEl.querySelector(".stamp.keep");
   const stampDelete = cardEl.querySelector(".stamp.delete");
   const stampMaybe = cardEl.querySelector(".stamp.maybe");
+
+  // ---------- Dedupe DOM ----------
+  const modeSortBtn = el("mode-sort-btn");
+  const modeDedupeBtn = el("mode-dedupe-btn");
+  const sortHeaderControls = el("sort-header-controls");
+  const stageEl = el("stage");
+  const footerSortEl = el("footer-sort");
+  const footerDedupeEl = el("footer-dedupe");
+  const dedupeStageEl = el("dedupe-stage");
+  const dedupeSetupEl = el("dedupe-setup");
+  const dedupeAddFolderBtn = el("dedupe-add-folder-btn");
+  const dedupeFolderListEl = el("dedupe-folder-list");
+  const dedupeStartBtn = el("dedupe-start-btn");
+  const dedupeProgressEl = el("dedupe-progress");
+  const dedupeProgressLabelEl = el("dedupe-progress-label");
+  const dedupeProgressBarEl = el("dedupe-progress-bar");
+  const dedupeProgressDetailEl = el("dedupe-progress-detail");
+  const dedupeResultsEl = el("dedupe-results");
+  const dedupeResultsSummaryEl = el("dedupe-results-summary");
+  const dedupeGroupsEl = el("dedupe-groups");
+  const dedupeNoGroupsEl = el("dedupe-no-groups");
+  const dedupeAllDoneEl = el("dedupe-all-done");
+  const dedupeRescanBtn = el("dedupe-rescan-btn");
+  const dedupeRescanBtn2 = el("dedupe-rescan-btn-2");
 
   function showToast(msg, ms) {
     toastEl.textContent = msg;
@@ -869,6 +1125,7 @@
 
   // ---------- Keyboard ----------
   window.addEventListener("keydown", (e) => {
+    if (currentMode !== "sort") return;
     if (e.ctrlKey && (e.key === "z" || e.key === "Z")) {
       e.preventDefault();
       undo();
@@ -885,8 +1142,624 @@
     }
   });
 
+  // ============================================================
+  // Dedupe Mode
+  // ============================================================
+
+  // ---------- Mode switching ----------
+  function setMode(mode) {
+    currentMode = mode;
+    modeSortBtn.classList.toggle("active", mode === "sort");
+    modeDedupeBtn.classList.toggle("active", mode === "dedupe");
+    sortHeaderControls.style.display = mode === "sort" ? "contents" : "none";
+    stageEl.style.display = mode === "sort" ? "" : "none";
+    dedupeStageEl.style.display = mode === "dedupe" ? "flex" : "none";
+    footerSortEl.style.display = mode === "sort" ? "inline" : "none";
+    footerDedupeEl.style.display = mode === "dedupe" ? "inline" : "none";
+    if (mode === "dedupe" && dedupeItems.length === 0 && dedupeGroups.length === 0) {
+      showDedupePanel("setup");
+    }
+  }
+
+  // ---------- Helpers shared by the scan pipeline ----------
+  function yieldToUI() {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  function bufToHex(buf) {
+    const bytes = new Uint8Array(buf);
+    let hex = "";
+    for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, "0");
+    return hex;
+  }
+
+  function hammingDistanceBig(a, b) {
+    let x = a ^ b;
+    let count = 0;
+    while (x) {
+      x &= (x - 1n);
+      count++;
+    }
+    return count;
+  }
+
+  function getScratchCanvas(w, h) {
+    if (!scratchCanvas) scratchCanvas = document.createElement("canvas");
+    scratchCanvas.width = w;
+    scratchCanvas.height = h;
+    return scratchCanvas;
+  }
+
+  // Downscales the decoded bitmap to a small grayscale grid (long side = CROP_LONG_SIDE),
+  // then derives a 9x8 difference-hash from that same grid (avoids a second canvas draw).
+  function computeDHashAndCropGrid(bitmap) {
+    const longSide = CROP_LONG_SIDE;
+    let cw, ch;
+    if (bitmap.width >= bitmap.height) {
+      cw = longSide;
+      ch = Math.max(1, Math.round((bitmap.height * longSide) / bitmap.width));
+    } else {
+      ch = longSide;
+      cw = Math.max(1, Math.round((bitmap.width * longSide) / bitmap.height));
+    }
+    const canvas = getScratchCanvas(cw, ch);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.drawImage(bitmap, 0, 0, cw, ch);
+    const imgData = ctx.getImageData(0, 0, cw, ch).data;
+    const gray = new Uint8ClampedArray(cw * ch);
+    for (let p = 0; p < cw * ch; p++) {
+      const o = p * 4;
+      gray[p] = (imgData[o] * 0.299 + imgData[o + 1] * 0.587 + imgData[o + 2] * 0.114) | 0;
+    }
+
+    const dw = 9, dh = 8;
+    const small = new Uint8ClampedArray(dw * dh);
+    for (let y = 0; y < dh; y++) {
+      const sy = Math.min(ch - 1, Math.floor(((y + 0.5) * ch) / dh));
+      for (let x = 0; x < dw; x++) {
+        const sx = Math.min(cw - 1, Math.floor(((x + 0.5) * cw) / dw));
+        small[y * dw + x] = gray[sy * cw + sx];
+      }
+    }
+    let hash = 0n;
+    let bit = 0n;
+    for (let y = 0; y < dh; y++) {
+      for (let x = 0; x < dw - 1; x++) {
+        if (small[y * dw + x] < small[y * dw + x + 1]) hash |= (1n << bit);
+        bit++;
+      }
+    }
+
+    return { dHash: hash, cropGray: gray, cropW: cw, cropH: ch };
+  }
+
+  function resizeGrayNearest(gray, w, h, newW, newH) {
+    const out = new Uint8ClampedArray(newW * newH);
+    for (let y = 0; y < newH; y++) {
+      const sy = Math.min(h - 1, Math.floor(((y + 0.5) * h) / newH));
+      for (let x = 0; x < newW; x++) {
+        const sx = Math.min(w - 1, Math.floor(((x + 0.5) * w) / newW));
+        out[y * newW + x] = gray[sy * w + sx];
+      }
+    }
+    return out;
+  }
+
+  // Decides whether (A, B) are worth an expensive crop/screenshot containment check:
+  // the smaller must geometrically fit within the larger, with a similar aspect ratio
+  // and retain most of its area (a near-full-frame trim, e.g. status/home bar removed —
+  // not an arbitrary small sub-crop).
+  function getCropCandidatePair(A, B, ia, ib) {
+    if (!A.width || !B.width) return null;
+    let small, large, smallIdx, largeIdx;
+    if (A.width * A.height <= B.width * B.height) {
+      small = A; large = B; smallIdx = ia; largeIdx = ib;
+    } else {
+      small = B; large = A; smallIdx = ib; largeIdx = ia;
+    }
+    if (small.width === large.width && small.height === large.height) return null;
+    if (small.width > large.width || small.height > large.height) return null;
+    const aspectDiff = Math.abs(small.width / small.height - large.width / large.height) / (large.width / large.height);
+    if (aspectDiff > CROP_ASPECT_TOLERANCE) return null;
+    const areaRatio = (small.width * small.height) / (large.width * large.height);
+    if (areaRatio < CROP_MIN_AREA_RATIO) return null;
+    return { smallIdx, largeIdx };
+  }
+
+  // Rescales the larger image's grid down to the smaller image's scale, then slides the
+  // smaller grid over it (small vertical + horizontal search range) looking for the best
+  // (lowest mean-abs-difference) alignment.
+  function checkCropContainment(small, large) {
+    const scale = small.cropW / large.cropW;
+    const targetW = small.cropW;
+    const targetH = Math.max(small.cropH, Math.round(large.cropH * scale));
+    if (targetH < small.cropH) return false;
+    const rescaledLarge = resizeGrayNearest(large.cropGray, large.cropW, large.cropH, targetW, targetH);
+
+    const maxDx = Math.max(0, Math.round(targetW * CROP_MAX_DX_RATIO));
+    const maxDyRange = targetH - small.cropH;
+    let bestMad = Infinity;
+    for (let dy = 0; dy <= maxDyRange; dy++) {
+      for (let dx = -maxDx; dx <= maxDx; dx++) {
+        const startX = dx;
+        if (startX < 0 || startX + small.cropW > targetW) continue;
+        let sum = 0;
+        for (let y = 0; y < small.cropH; y++) {
+          const rowLarge = (dy + y) * targetW + startX;
+          const rowSmall = y * small.cropW;
+          for (let x = 0; x < small.cropW; x++) {
+            sum += Math.abs(small.cropGray[rowSmall + x] - rescaledLarge[rowLarge + x]);
+          }
+        }
+        const mad = sum / (small.cropW * small.cropH);
+        if (mad < bestMad) bestMad = mad;
+      }
+    }
+    return bestMad <= CROP_MATCH_THRESHOLD;
+  }
+
+  // ---------- Folder picker ----------
+  async function addDedupeFolder() {
+    if (!window.showDirectoryPicker) {
+      alert("Your browser doesn't support folder access. Please use Chrome or Edge.");
+      return;
+    }
+    let handle;
+    try {
+      handle = await window.showDirectoryPicker();
+    } catch (e) {
+      return; // user cancelled
+    }
+    for (const f of dedupeFolders) {
+      if (await f.dirHandle.isSameEntry(handle)) {
+        showToast(`"${handle.name}" is already added.`);
+        return;
+      }
+    }
+    dedupeFolders.push({ dirHandle: handle, name: handle.name, deleteHandle: null });
+    renderDedupeFolderList();
+  }
+
+  function renderDedupeFolderList() {
+    dedupeFolderListEl.innerHTML = "";
+    dedupeFolders.forEach((f, idx) => {
+      const li = document.createElement("li");
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "folder-name";
+      nameSpan.textContent = f.name;
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.textContent = "Remove";
+      removeBtn.addEventListener("click", () => {
+        dedupeFolders.splice(idx, 1);
+        renderDedupeFolderList();
+      });
+      li.appendChild(nameSpan);
+      li.appendChild(removeBtn);
+      dedupeFolderListEl.appendChild(li);
+    });
+    dedupeStartBtn.disabled = dedupeFolders.length === 0;
+  }
+
+  function resetDedupeSetup() {
+    revokeDedupeThumbs();
+    dedupeItems = [];
+    dedupeGroups = [];
+    dedupeFolders = [];
+    renderDedupeFolderList();
+    showDedupePanel("setup");
+  }
+
+  // ---------- Panels ----------
+  function showDedupePanel(panel) {
+    dedupeSetupEl.style.display = panel === "setup" ? "flex" : "none";
+    dedupeProgressEl.style.display = panel === "progress" ? "flex" : "none";
+    dedupeResultsEl.style.display = panel === "results" ? "flex" : "none";
+    dedupeNoGroupsEl.style.display = panel === "no-groups" ? "flex" : "none";
+    dedupeAllDoneEl.style.display = panel === "all-done" ? "flex" : "none";
+  }
+
+  function setDedupeProgress(label, pct, detail) {
+    dedupeProgressLabelEl.textContent = label;
+    dedupeProgressBarEl.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    dedupeProgressDetailEl.textContent = detail || "";
+  }
+
+  // ---------- Scan pipeline ----------
+  async function startDedupeScan() {
+    dedupeScanToken++;
+    const token = dedupeScanToken;
+    revokeDedupeThumbs();
+    dedupeItems = [];
+    dedupeGroups = [];
+    showDedupePanel("progress");
+    setDedupeProgress("Indexing folders…", 0, "");
+    await yieldToUI();
+
+    // Phase A: index (direct children only, per folder — subfolders like keep/delete/maybe
+    // are directories, not files, so entries() already skips them without special-casing)
+    const rawItems = [];
+    for (let fi = 0; fi < dedupeFolders.length; fi++) {
+      const folder = dedupeFolders[fi];
+      for await (const [name, handle] of folder.dirHandle.entries()) {
+        if (token !== dedupeScanToken) return;
+        if (handle.kind !== "file") continue;
+        const ext = getExt(name);
+        if (!ALL_IMAGE_EXT.has(ext)) continue;
+        rawItems.push({
+          folderIndex: fi,
+          name,
+          ext,
+          unsupportedPreview: UNSUPPORTED_IMAGE_EXT.has(ext),
+        });
+      }
+    }
+
+    if (rawItems.length === 0) {
+      dedupeNoGroupsEl.querySelector("h2").textContent = "No photos found";
+      dedupeNoGroupsEl.querySelector("p").textContent =
+        "No image files were found directly inside the selected folders (subfolders aren't scanned).";
+      showDedupePanel("no-groups");
+      return;
+    }
+
+    // Phase B: exact match — hash raw file bytes
+    for (let i = 0; i < rawItems.length; i++) {
+      if (token !== dedupeScanToken) return;
+      setDedupeProgress("Hashing files (exact match)…", (i / rawItems.length) * 33, `${i + 1} / ${rawItems.length}`);
+      const item = rawItems[i];
+      const folder = dedupeFolders[item.folderIndex];
+      try {
+        const fileHandle = await folder.dirHandle.getFileHandle(item.name);
+        const file = await fileHandle.getFile();
+        item.size = file.size;
+        const buf = await file.arrayBuffer();
+        item.sha256 = bufToHex(await crypto.subtle.digest("SHA-256", buf));
+      } catch (e) {
+        item.sha256 = null;
+        item.error = true;
+      }
+      if (i % 8 === 0) await yieldToUI();
+    }
+
+    // Phase C: visual match — perceptual hash + pixel dimensions (canvas-decodable formats only)
+    const decodable = rawItems.filter((it) => !it.unsupportedPreview && !it.error);
+    for (let i = 0; i < decodable.length; i++) {
+      if (token !== dedupeScanToken) return;
+      setDedupeProgress(
+        "Analyzing images (visual match)…",
+        33 + (i / Math.max(decodable.length, 1)) * 33,
+        `${i + 1} / ${decodable.length}`
+      );
+      const item = decodable[i];
+      const folder = dedupeFolders[item.folderIndex];
+      try {
+        const fileHandle = await folder.dirHandle.getFileHandle(item.name);
+        const file = await fileHandle.getFile();
+        const bitmap = await createImageBitmap(file);
+        item.width = bitmap.width;
+        item.height = bitmap.height;
+        const hashData = computeDHashAndCropGrid(bitmap);
+        item.dHash = hashData.dHash;
+        item.cropGray = hashData.cropGray;
+        item.cropW = hashData.cropW;
+        item.cropH = hashData.cropH;
+        bitmap.close();
+      } catch (e) {
+        item.decodeError = true;
+      }
+      if (i % 4 === 0) await yieldToUI();
+    }
+
+    dedupeItems = rawItems;
+    const n = dedupeItems.length;
+
+    // Union-find over all items; edges are added by whichever detection layer matches
+    const parent = new Array(n);
+    for (let i = 0; i < n; i++) parent[i] = i;
+    function find(x) {
+      while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+      return x;
+    }
+    function union(a, b) {
+      const ra = find(a), rb = find(b);
+      if (ra !== rb) parent[ra] = rb;
+    }
+    const edgeTier = new Map(); // "a_b" (a<b) -> strongest tier seen for that pair
+    function addEdge(a, b, tier) {
+      union(a, b);
+      const key = a < b ? `${a}_${b}` : `${b}_${a}`;
+      const existing = edgeTier.get(key);
+      if (existing === undefined || tier > existing) edgeTier.set(key, tier);
+    }
+
+    // Layer 1: exact match via SHA-256 bucket
+    const shaBuckets = new Map();
+    for (let i = 0; i < n; i++) {
+      const item = dedupeItems[i];
+      if (!item.sha256) continue;
+      if (!shaBuckets.has(item.sha256)) shaBuckets.set(item.sha256, []);
+      shaBuckets.get(item.sha256).push(i);
+    }
+    for (const idxs of shaBuckets.values()) {
+      if (idxs.length < 2) continue;
+      for (let a = 0; a < idxs.length; a++) {
+        for (let b = a + 1; b < idxs.length; b++) addEdge(idxs[a], idxs[b], TIER_EXACT);
+      }
+    }
+
+    // Layer 2: perceptual match via dHash Hamming distance
+    setDedupeProgress("Comparing for duplicates…", 66, "");
+    await yieldToUI();
+    const decodableIdxs = [];
+    for (let i = 0; i < n; i++) if (dedupeItems[i].dHash !== undefined) decodableIdxs.push(i);
+    const totalPairs = (decodableIdxs.length * (decodableIdxs.length - 1)) / 2;
+    let pairsChecked = 0;
+    for (let a = 0; a < decodableIdxs.length; a++) {
+      if (token !== dedupeScanToken) return;
+      for (let b = a + 1; b < decodableIdxs.length; b++) {
+        const ia = decodableIdxs[a], ib = decodableIdxs[b];
+        if (hammingDistanceBig(dedupeItems[ia].dHash, dedupeItems[ib].dHash) <= DHASH_THRESHOLD) {
+          addEdge(ia, ib, TIER_HIGH);
+        }
+        pairsChecked++;
+      }
+      if (a % 20 === 0) {
+        setDedupeProgress("Comparing for duplicates…", 66 + (pairsChecked / Math.max(totalPairs, 1)) * 12, "");
+        await yieldToUI();
+      }
+    }
+
+    // Layer 3: possible crop/screenshot match — gated candidate pairs only
+    setDedupeProgress("Checking possible crops/screenshots…", 78, "");
+    await yieldToUI();
+    const cropCandidates = [];
+    for (let a = 0; a < decodableIdxs.length; a++) {
+      for (let b = a + 1; b < decodableIdxs.length; b++) {
+        const ia = decodableIdxs[a], ib = decodableIdxs[b];
+        if (find(ia) === find(ib)) continue; // already linked by a stronger match
+        const pair = getCropCandidatePair(dedupeItems[ia], dedupeItems[ib], ia, ib);
+        if (pair) cropCandidates.push(pair);
+      }
+    }
+    for (let i = 0; i < cropCandidates.length; i++) {
+      if (token !== dedupeScanToken) return;
+      setDedupeProgress(
+        "Checking possible crops/screenshots…",
+        78 + (i / Math.max(cropCandidates.length, 1)) * 20,
+        `${i + 1} / ${cropCandidates.length}`
+      );
+      const { smallIdx, largeIdx } = cropCandidates[i];
+      if (checkCropContainment(dedupeItems[smallIdx], dedupeItems[largeIdx])) {
+        addEdge(smallIdx, largeIdx, TIER_POSSIBLE);
+      }
+      if (i % 5 === 0) await yieldToUI();
+    }
+
+    // Build groups from the union-find forest
+    setDedupeProgress("Building groups…", 99, "");
+    await yieldToUI();
+
+    const groupMap = new Map(); // root -> [idx, ...]
+    for (let i = 0; i < n; i++) {
+      const root = find(i);
+      if (!groupMap.has(root)) groupMap.set(root, []);
+      groupMap.get(root).push(i);
+    }
+    const tierMaps = new Map(); // root -> Map(idx -> strongest tier)
+    for (const [key, tier] of edgeTier.entries()) {
+      const [aStr, bStr] = key.split("_");
+      const a = +aStr, b = +bStr;
+      const root = find(a);
+      if (!tierMaps.has(root)) tierMaps.set(root, new Map());
+      const tm = tierMaps.get(root);
+      tm.set(a, Math.max(tm.get(a) ?? -1, tier));
+      tm.set(b, Math.max(tm.get(b) ?? -1, tier));
+    }
+
+    let groupIdCounter = 0;
+    dedupeGroups = [];
+    for (const [root, idxs] of groupMap.entries()) {
+      if (idxs.length < 2) continue;
+      let keepIdx = idxs[0];
+      let bestArea = -1;
+      for (const idx of idxs) {
+        const it = dedupeItems[idx];
+        if (it.width && it.height && it.width * it.height > bestArea) {
+          bestArea = it.width * it.height;
+          keepIdx = idx;
+        }
+      }
+      dedupeGroups.push({
+        id: groupIdCounter++,
+        itemIdxs: idxs,
+        tierByIdx: tierMaps.get(root) || new Map(),
+        keepIdx,
+        confirmed: false,
+      });
+    }
+
+    if (dedupeGroups.length === 0) {
+      dedupeNoGroupsEl.querySelector("h2").textContent = "No duplicates found";
+      dedupeNoGroupsEl.querySelector("p").textContent = "Every photo in the selected folders looks unique.";
+      showDedupePanel("no-groups");
+    } else {
+      renderDedupeResults();
+      showDedupePanel("results");
+    }
+  }
+
+  // ---------- Results rendering ----------
+  function tierLabel(tier) {
+    if (tier === TIER_EXACT) return "Exact";
+    if (tier === TIER_HIGH) return "High confidence";
+    return "Possible match — please confirm";
+  }
+  function tierClass(tier) {
+    if (tier === TIER_EXACT) return "exact";
+    if (tier === TIER_HIGH) return "high";
+    return "possible";
+  }
+
+  async function getDedupeThumbUrl(item) {
+    if (item._thumbUrl) return item._thumbUrl;
+    try {
+      const folder = dedupeFolders[item.folderIndex];
+      const fileHandle = await folder.dirHandle.getFileHandle(item.name);
+      const file = await fileHandle.getFile();
+      const url = URL.createObjectURL(file);
+      item._thumbUrl = url;
+      dedupeThumbUrls.add(url);
+      return url;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function revokeDedupeThumbs() {
+    for (const url of dedupeThumbUrls) URL.revokeObjectURL(url);
+    dedupeThumbUrls.clear();
+    for (const item of dedupeItems) delete item._thumbUrl;
+  }
+
+  function buildItemTile(group, idx) {
+    const item = dedupeItems[idx];
+    const tile = document.createElement("div");
+    tile.className = "dedupe-item" + (idx === group.keepIdx ? " is-keep" : "");
+
+    const tier = group.tierByIdx.get(idx);
+    const badge = document.createElement("div");
+    badge.className = "tier-badge " + tierClass(tier);
+    badge.textContent = tierLabel(tier);
+    tile.appendChild(badge);
+
+    const thumbWrap = document.createElement("div");
+    thumbWrap.className = "thumb-wrap";
+    if (item.unsupportedPreview || item.decodeError) {
+      const ph = document.createElement("div");
+      ph.className = "no-preview";
+      ph.textContent = "🖼";
+      thumbWrap.appendChild(ph);
+    } else {
+      const img = document.createElement("img");
+      img.alt = item.name;
+      getDedupeThumbUrl(item).then((url) => { if (url) img.src = url; });
+      thumbWrap.appendChild(img);
+    }
+    tile.appendChild(thumbWrap);
+
+    const keepBadge = document.createElement("div");
+    keepBadge.className = "keep-badge";
+    keepBadge.textContent = "KEEP";
+    tile.appendChild(keepBadge);
+
+    const info = document.createElement("div");
+    info.className = "item-info";
+    const dimsText = item.width && item.height ? `${item.width}×${item.height}` : "size unknown";
+    const dimsDiv = document.createElement("div");
+    dimsDiv.className = "dims";
+    dimsDiv.textContent = dimsText;
+    const nameDiv = document.createElement("div");
+    nameDiv.textContent = item.name;
+    info.appendChild(dimsDiv);
+    info.appendChild(nameDiv);
+    tile.appendChild(info);
+
+    if (!group.confirmed) {
+      tile.addEventListener("click", () => {
+        group.keepIdx = idx;
+        renderDedupeResults();
+      });
+    }
+
+    return tile;
+  }
+
+  function buildGroupCard(group) {
+    const wrap = document.createElement("div");
+    wrap.className = "dedupe-group" + (group.confirmed ? " confirmed" : "");
+
+    const head = document.createElement("div");
+    head.className = "dedupe-group-head";
+    const title = document.createElement("div");
+    title.className = "group-title";
+    title.textContent = group.confirmed
+      ? `Group ${group.id + 1} — confirmed`
+      : `Group ${group.id + 1} — ${group.itemIdxs.length} copies`;
+    head.appendChild(title);
+    wrap.appendChild(head);
+
+    const itemsWrap = document.createElement("div");
+    itemsWrap.className = "dedupe-group-items";
+    group.itemIdxs.forEach((idx) => itemsWrap.appendChild(buildItemTile(group, idx)));
+    wrap.appendChild(itemsWrap);
+
+    const actions = document.createElement("div");
+    actions.className = "dedupe-group-actions";
+    if (!group.confirmed) {
+      const confirmBtn = document.createElement("button");
+      confirmBtn.className = "primary";
+      confirmBtn.type = "button";
+      confirmBtn.textContent = `Confirm — move ${group.itemIdxs.length - 1} to delete/`;
+      confirmBtn.addEventListener("click", () => confirmDedupeGroup(group));
+      actions.appendChild(confirmBtn);
+    }
+    wrap.appendChild(actions);
+
+    return wrap;
+  }
+
+  function renderDedupeResults() {
+    const totalGroups = dedupeGroups.length;
+    const confirmedGroups = dedupeGroups.filter((g) => g.confirmed).length;
+    const totalToMove = dedupeGroups.reduce(
+      (sum, g) => (g.confirmed ? sum : sum + (g.itemIdxs.length - 1)),
+      0
+    );
+    dedupeResultsSummaryEl.innerHTML =
+      `<b>${totalGroups}</b> duplicate group${totalGroups === 1 ? "" : "s"} found &nbsp;&middot;&nbsp; ` +
+      `<b>${confirmedGroups}</b> confirmed &nbsp;&middot;&nbsp; ` +
+      `<b>${totalToMove}</b> photo${totalToMove === 1 ? "" : "s"} will move to delete/ once confirmed`;
+
+    dedupeGroupsEl.innerHTML = "";
+    dedupeGroups.forEach((group) => dedupeGroupsEl.appendChild(buildGroupCard(group)));
+
+    if (dedupeGroups.every((g) => g.confirmed)) {
+      showDedupePanel("all-done");
+    }
+  }
+
+  async function confirmDedupeGroup(group) {
+    const keepIdx = group.keepIdx;
+    const losers = group.itemIdxs.filter((idx) => idx !== keepIdx);
+    for (const idx of losers) {
+      const item = dedupeItems[idx];
+      const folder = dedupeFolders[item.folderIndex];
+      try {
+        if (!folder.deleteHandle) {
+          folder.deleteHandle = await folder.dirHandle.getDirectoryHandle("delete", { create: true });
+        }
+        await moveFile(folder.dirHandle, item.name, folder.deleteHandle);
+      } catch (e) {
+        showToast(`Couldn't move "${item.name}": ${e.message || e}`);
+      }
+    }
+    group.confirmed = true;
+    renderDedupeResults();
+  }
+
+  // ---------- Dedupe event wiring ----------
+  modeSortBtn.addEventListener("click", () => setMode("sort"));
+  modeDedupeBtn.addEventListener("click", () => setMode("dedupe"));
+  dedupeAddFolderBtn.addEventListener("click", addDedupeFolder);
+  dedupeStartBtn.addEventListener("click", startDedupeScan);
+  dedupeRescanBtn.addEventListener("click", resetDedupeSetup);
+  dedupeRescanBtn2.addEventListener("click", resetDedupeSetup);
+
   // ---------- Init ----------
   setState("initial");
+  setMode("sort");
 })();
 </script>
 </body>

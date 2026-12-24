@@ -70,3 +70,39 @@ Single self-contained `.html` file. Opened directly in Chrome or Edge (double-cl
 - No database
 - No server
 - No build tools or package installation — a single HTML file is the entire deliverable
+
+## Dedupe Mode
+
+A second top-level mode in the same `photosweep.html` file, toggled via a header switcher. Switching modes doesn't touch Sort Mode's state (`rootHandle`, `queue`, `undoStack`, etc.) — the two modes run side by side in the same script, sharing only generic helpers (`getExt`, `moveFile`, `uniqueNameFor`, `showToast`, the extension sets).
+
+### Multi-folder input
+
+`window.showDirectoryPicker()` only returns one folder per call — there's no native multi-folder picker — so "Add Folder" is clickable repeatedly. Each added folder is tracked as `{ dirHandle, name, deleteHandle }` in a `dedupeFolders` array; `FileSystemHandle.isSameEntry()` prevents adding the same folder twice. Each folder is indexed non-recursively (direct children only, same convention as Sort Mode) — this also means any `keep/`, `delete/`, or `maybe/` subfolder from a prior Sort Mode or Dedupe Mode session on that folder is automatically skipped, since `entries()` only yields files, not the directories themselves.
+
+### Detection pipeline (three layers, run automatically as one combined scan)
+
+Every scan recomputes from scratch — no hashes are cached or persisted between sessions, consistent with the no-database/no-localStorage rule. The whole pipeline is chunked with periodic `await` yields (`setTimeout(0)`) so the UI stays responsive, and a progress bar/label tracks each phase.
+
+1. **Indexing** — direct children of each selected folder, filtered to known image extensions (same `SUPPORTED_EXT`/`UNSUPPORTED_IMAGE_EXT` lists as Sort Mode).
+2. **Exact match** — SHA-256 of full file bytes (`crypto.subtle.digest`), applied to every file regardless of format (including HEIC/RAW/etc., since this layer only needs raw bytes). Identical hash → identical file, grouped via a hash-bucket map.
+3. **Visual/perceptual match** — canvas-decodable formats only (`createImageBitmap`, so HEIC/RAW/TIFF/PSD are excluded from this layer and the next — they only participate in exact-match). Each image is downscaled to a small grayscale grid; a 64-bit difference-hash (dHash) is derived from that grid. Two images are a "High confidence" match if their dHash Hamming distance is ≤ 10 bits (out of 64) — a constant (`DHASH_THRESHOLD`), not specified by the original brief, chosen conservatively to favor fewer false positives.
+4. **Possible crop/screenshot match** — scoped specifically to near-full-frame trims (e.g. a phone status bar/home bar removed), not arbitrary-scale cropping. A pair is only tested if: the smaller image's pixel dimensions fit within the larger's, their aspect ratios are within 15% of each other, the smaller retains at least 50% of the larger's area, and they aren't already linked by a stronger match. Both images' grayscale grids (already computed for the dHash step, long side = 40px) are rescaled to a common width, then the smaller is slid over the larger (small vertical range, ±8% horizontal range) to find the best-aligning offset by mean-absolute-difference. A pair below the difference threshold is labeled "Possible match — please confirm." This is a narrower, cheaper check than generic containment search at arbitrary scale/rotation, and is expected to occasionally miss real duplicates or flag non-duplicates, per spec.
+
+### Grouping
+
+All three layers feed a single union-find (disjoint-set) structure — a group is a connected component of size ≥ 2. Each item is labeled with the *strongest* tier of any edge it has within its group (Exact > High confidence > Possible match), so a group can legitimately mix tiers (e.g. two items exact-matching each other, a third only possibly-matching one of them via the crop layer).
+
+### Best-copy suggestion
+
+Within a group, the suggested "keep" is the item with the largest `width × height` among items with known dimensions (never file byte size, since a cropped screenshot saved as PNG can be larger than the true original despite being the worse copy). If no item in a group has known dimensions (e.g. a group formed entirely from exact-matched HEIC/RAW files), the suggestion falls back to the first-indexed item — reasonable since those files are already byte-identical, so which one is "kept" is arbitrary. The user can click any other item in the group to override the suggestion before confirming.
+
+### Confirming a group
+
+Per-source `delete/`, not a single consolidated folder: when a group is confirmed, every non-kept item moves into a `delete/` subfolder created (on demand) inside *its own original source folder* — reusing the same `moveFile()` helper Sort Mode uses. This avoids requiring an extra "pick a staging folder" step and needs no permissions beyond the folders the user already selected. There is no per-group undo in Dedupe Mode (unlike Sort Mode's Ctrl+Z) — a confirmed move can still be reversed manually via Finder/Explorer before the user empties `delete/`, consistent with the staging-only safety model.
+
+### Performance notes
+
+- No hash caching between sessions — every scan recomputes from scratch (accepted trade-off, not a bug).
+- The exact-match and perceptual-match layers are effectively O(n) and O(n²) respectively, but the O(n²) pairwise Hamming-distance comparisons are cheap bitwise operations; the expensive part is the one-time O(n) canvas decode.
+- The crop/screenshot layer would be the most expensive if run on every pair, so it's gated to a small set of geometrically-plausible candidates before doing any pixel comparison.
+- No hard cap is enforced on photo count — for very large combined sets (tens of thousands of photos), the O(n²) comparison passes will take proportionally longer, but the UI stays responsive throughout since everything is chunked.

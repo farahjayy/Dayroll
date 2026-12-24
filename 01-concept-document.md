@@ -41,7 +41,6 @@ A local, swipe-based photo triage tool. Consolidate all photos into one local fo
 
 ## Explicitly NOT Included (unless requested later)
 
-- No AI duplicate detection
 - No auto-upload/sync
 - No mobile app version
 - No cloud storage integration (Google Photos export is manual, done by the user beforehand)
@@ -50,3 +49,33 @@ A local, swipe-based photo triage tool. Consolidate all photos into one local fo
 ## Key Design Principle
 
 Every swipe is an instant, permanent file-system action — not a staged change waiting for a final "Save." This avoids any risk of losing progress if the app closes, crashes, or the laptop shuts down mid-session.
+
+## Dedupe Mode
+
+### Problem
+
+Photos exported from multiple Google Photos accounts (never organized before upload) end up combined into one working set with real duplicates and near-duplicates scattered across them — different filenames, different compression, mismatched or unreliable dates/metadata. Manually spotting these is tedious and error-prone.
+
+### Solution
+
+A second mode, selectable from the header alongside Sort Mode. The user adds one or more folders (e.g. one per Google account export); the app scans all of them as a single combined working set, groups likely-duplicate photos by confidence tier, suggests which copy to keep in each group, and — on confirmation — moves the rest to a `delete/` staging folder. Nothing is ever auto-permanently-deleted, matching Sort Mode's safety model.
+
+### Core Workflow
+
+1. Switch to Dedupe Mode
+2. Click "Add Folder" once per source folder (repeatable — no limit)
+3. Click "Start Scan" — the app indexes, hashes, and compares every photo across all selected folders, showing progress as it goes
+4. Review the resulting duplicate groups. Each photo in a group is labeled by confidence:
+   - **Exact** — byte-identical file
+   - **High confidence** — visually near-identical (same photo, different resolution/compression)
+   - **Possible match — please confirm** — may be a cropped/screenshot version of another photo in the group (e.g. status bar/home bar trimmed); expected to occasionally miss real duplicates or flag non-duplicates
+5. The app pre-selects a suggested "keep" per group (based on pixel dimensions, not file size) — click any other photo in the group to override
+6. Click "Confirm" on a group to move every other copy in that group into a `delete/` folder — created inside whichever original source folder that copy came from
+7. Repeat for remaining groups; the app never shows which source folder/account any given photo came from
+
+### Explicitly NOT Included in Dedupe Mode
+
+- No organizing into event folders (manual, outside this app, after sorting/deduping)
+- No tracking or display of which source folder/account a photo came from
+- No auto-permanent-delete — `delete/` is staging only, same as Sort Mode
+- No caching/persistence of scan results between sessions — every scan recomputes from scratch when the app is reopened (an accepted trade-off, not a bug)

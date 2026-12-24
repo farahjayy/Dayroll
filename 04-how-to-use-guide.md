@@ -40,3 +40,35 @@ Each swipe moves the file immediately. It is not "saved" later — it's already 
 
 - **Nothing showing?** Make sure the folder has image files directly inside it, not buried in nested subfolders
 - **HEIC (iPhone) photos not previewing?** Convert them to JPG first — this app expects standard image formats and does not convert HEIC internally
+
+## Dedupe Mode
+
+Use this when you've combined exports from multiple Google Photos accounts (or any other source) and want to find duplicate or near-duplicate photos before sorting.
+
+### Scanning
+
+1. Click **Dedupe Mode** in the header
+2. Click **Add Folder** once per folder you want included — repeat for as many folders as you like (e.g. one per Google account export). They're combined into one working set; the app never shows or tracks which folder a photo came from
+3. Click **Start Scan** — a progress bar shows what phase it's on (exact match → visual match → possible crops → building groups). Large combined sets can take a while; the app stays responsive while it works
+4. The scan is not saved anywhere — reopening the app or starting a new scan recomputes everything from scratch
+
+### Reviewing groups
+
+Each group of likely duplicates shows every copy found, labeled by confidence:
+
+| Label | Meaning |
+|---|---|
+| **Exact** | Byte-for-byte identical file, even if renamed |
+| **High confidence** | Visually the same photo at a different resolution/compression |
+| **Possible match — please confirm** | May be a cropped/screenshot version (e.g. status bar trimmed) — double-check before confirming, since this layer can miss real duplicates or flag unrelated photos |
+
+One copy per group is pre-highlighted as the suggested keep, chosen by pixel dimensions (not file size) — a bloated-but-worse screenshot won't get suggested over a smaller true original. Click any other photo in the group to change which one is kept.
+
+### Confirming
+
+Click **Confirm** on a group to move every other copy in that group into a `delete/` folder — created inside whichever original folder that copy came from. The kept copy is left untouched in place. As with Sort Mode, nothing is permanently deleted; review each source folder's `delete/` subfolder yourself whenever you're ready.
+
+### Notes
+
+- HEIC/RAW/TIFF/PSD and similar formats can only be checked for exact-byte duplicates, not visual or crop matches, since the browser can't decode them to compare pixels
+- There's no dedicated undo button for Dedupe Mode confirmations — if you confirm a group by mistake, move the file back out of `delete/` manually before you empty it
