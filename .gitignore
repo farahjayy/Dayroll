@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.cache/
+sessions/
+# user photos and output never live in this repo
+*.jpg
+*.jpeg
+*.heic
+*.mp4
+*.mov
+# third-party mood screenshots, local only
+docs/event-sorter/reference-images/
