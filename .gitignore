@@ -11,3 +11,5 @@ sessions/
 *.mov
 # third-party mood screenshots, local only
 docs/event-sorter/reference-images/
+.pytest_cache/
+.coverage

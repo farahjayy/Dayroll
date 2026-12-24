@@ -42,3 +42,15 @@ Continues `03-decisions-log.md` (v1). Where v2 changes a v1 decision, the change
 3. OK to download the AI model once? (Show the size first.)
 4. How important are videos in v2.0 (full support or placeholder cards)?
 5. Is there an existing `CLAUDE.md` or other files in the project folder that must be kept?
+
+## Decisions made with the user (after the first read-through)
+
+- **Originals are moved, not deleted.** The Event Sorter writes redated copies into the output folder. After every copy is verified (dates read back, originals' hashes checked), the originals are **moved** into an `originals-replaced/` staging folder. The app never deletes anything; the user empties that folder manually. *Why:* the user wants a clean result with no duplicates, but a wrong date must stay recoverable. Same safety model as Swipe Sweep's `delete/`.
+- **Videos are in scope for v2.0.** They are grouped, ordered, renamed and redated (UTC) like photos, tested on a real clip first.
+- **Sort method is chosen after picking the folder:** by visual similarity (default), by content label (food, selfies, scenery...), or by existing date/time.
+- **Swipe Sweep stays** as a side tool on the Dayroll home screen. Its files live in `swipe-sweep/` and its docs in `docs/swipe-sweep/`.
+- **Python:** 3.14.2 and a 3.12 interpreter are installed; exiftool 13.70 and ffmpeg 9.0.2 are installed.
+- **Output location:** next to the chosen photo folder, as `<folder name> - Dayroll` (never inside the project repo). Never overwrites an existing output folder.
+- **AI runtime:** the lighter ONNX build of CLIP (`onnxruntime`), not full PyTorch. Exact download size is shown to the user before downloading.
+- **Sort-method choice is a simple picker card**, not a chatbot. *Why:* a chatbot needs cloud AI (ruled out) or a multi-GB local language model.
+- **Testing:** synthetic sample photos/videos during the build; the user supplies a real event folder (worked on as a copy) for the final end-to-end test.
