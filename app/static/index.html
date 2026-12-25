@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' blob: data:; media-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>Dayroll</title>
+  <link rel="icon" href="/static/img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script type="module" src="/static/js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#app">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="Dayroll home">
+      <img src="/static/img/icon.svg" alt="" width="30" height="30">
+      <span>Day<em>roll</em></span>
+    </a>
+    <nav class="topnav" aria-label="Tools">
+      <a href="#/sorter/new" data-nav="sorter">Event Sorter</a>
+      <a href="#/sweep" data-nav="sweep">PhotoSweep</a>
+    </nav>
+  </header>
+  <main id="app" tabindex="-1">
+    <section class="splash" aria-live="polite">
+      <div class="splash-roll" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <p class="splash-name">Day<em>roll</em></p>
+      <p class="muted">Unrolling your day…</p>
+    </section>
+  </main>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>

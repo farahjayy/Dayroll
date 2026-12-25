@@ -1,4 +1,25 @@
-# Technical Document — Photo Sweep App
+# Technical Document — PhotoSweep
+
+## Inside Dayroll (current build)
+
+PhotoSweep now runs inside the Dayroll app, next to the Event Sorter. The single HTML file (`photosweep.html`) has been retired; it stays in git history. The behaviour and the safety model are the same as the original, described further down. Only the plumbing changed:
+
+| | Original single file | Inside Dayroll |
+|---|---|---|
+| Where it runs | `photosweep.html` opened in Chrome/Edge | Dayroll's local Python server (`127.0.0.1` only) and its browser page, `#/sweep` |
+| Folder access | File System Access API, re-allowed each session | Native folder picker or a pasted path; Python moves the files |
+| Code | One HTML file | `app/eventsorter/sweep.py` (logic), `/api/sweep/*` and `/api/dedupe/*` in `server.py`, `app/static/js/sweep.js` (screen) |
+| Browsers | Chrome/Edge only | Any modern browser |
+| HEIC | Not shown; convert first | Shown (converted to JPEG on the fly for display only; the file itself is never converted) and included in every Dedupe layer |
+| Exact-match hash | SHA-256 | SHA-1 (same as the Event Sorter; only used to spot identical bytes) |
+| Videos in Sort Mode | Images only | Videos are included and can be played on the card. Dedupe stays photos only. |
+| State | In memory per browser tab | In memory per app run. No database, no files of its own. The `keep/`, `delete/`, `maybe/` folders are still the real result. |
+
+Unchanged: arrow keys and swipe (120 px drag) for Keep / Delete / Maybe, Ctrl+Z and an Undo button, Back and Skip, the batch prompt every 200 photos, `delete/` as staging only, flat folder indexing (so earlier `keep/`, `delete/`, `maybe/` sub-folders are skipped), Dedupe tiers (Exact / High confidence / Possible match), dHash threshold 10 bits, crop-check gating (aspect within 15 %, at least 50 % of the area), keeper = most pixels, and per-source `delete/` folders. A name clash inside a target folder gets " (2)" added; nothing is overwritten.
+
+## Original single-file version (history)
+
+The sections below describe the original `photosweep.html` and are kept for reference.
 
 ## Platform
 

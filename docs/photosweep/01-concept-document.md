@@ -1,6 +1,8 @@
-# Concept Document — Photo Sweep App
+# Concept Document — PhotoSweep
 
-**Working title:** PhotoSweep (placeholder — change later)
+**Name:** PhotoSweep, one of the two tools inside **Dayroll** (the other is the Event Sorter). It opens from the Dayroll home screen.
+
+> **Now part of the Dayroll app.** PhotoSweep started as a single HTML file. It has been rebuilt inside the Dayroll app (`app/`) with the same Keep / Delete / Maybe swiping and Dedupe Mode. The workflow and safety rules below are unchanged. What changed in the rebuild is in `02-technical-document.md` ("Inside Dayroll") and `03-decisions-log.md`.
 
 ## Problem
 
@@ -13,7 +15,7 @@ A local, swipe-based photo triage tool. Consolidate all photos into one local fo
 ## Core Workflow
 
 1. Download/copy photos from phone, SSD, Google Photos into one local folder
-2. Open the app in the browser, point it at that folder
+2. Open Dayroll, choose **PhotoSweep**, point it at that folder
 3. App shows one photo at a time
 4. User decides:
    - Swipe right → Keep
@@ -44,7 +46,7 @@ A local, swipe-based photo triage tool. Consolidate all photos into one local fo
 - No auto-upload/sync
 - No mobile app version
 - No cloud storage integration (Google Photos export is manual, done by the user beforehand)
-- No in-app HEIC conversion (handled separately — see Decisions Log)
+- No converting of HEIC originals (the Dayroll rebuild can now *show* HEIC photos, but never converts the files; see Decisions Log)
 
 ## Key Design Principle
 
@@ -58,7 +60,7 @@ Photos exported from multiple Google Photos accounts (never organized before upl
 
 ### Solution
 
-A second mode, selectable from the header alongside Sort Mode. The user adds one or more folders (e.g. one per Google account export); the app scans all of them as a single combined working set, groups likely-duplicate photos by confidence tier, suggests which copy to keep in each group, and — on confirmation — moves the rest to a `delete/` staging folder. Nothing is ever auto-permanently-deleted, matching Sort Mode's safety model.
+A second mode, selectable from a tab next to Sort Mode ("Swipe sort" / "Dedupe"). The user adds one or more folders (e.g. one per Google account export); the app scans all of them as a single combined working set, groups likely-duplicate photos by confidence tier, suggests which copy to keep in each group, and — on confirmation — moves the rest to a `delete/` staging folder. Nothing is ever auto-permanently-deleted, matching Sort Mode's safety model.
 
 ### Core Workflow
 

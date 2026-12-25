@@ -1,0 +1,25 @@
+{
+  "_about": "Labels and thresholds for AI grouping. Edit freely; restart Dayroll to apply.",
+  "labels": [
+    {"name": "Food & drinks", "icon": "food", "prompts": ["a photo of food", "a photo of a meal on a table", "a photo of drinks", "a photo of coffee or dessert"]},
+    {"name": "Selfies", "icon": "selfie", "prompts": ["a selfie", "a close-up selfie of a person's face"]},
+    {"name": "Group photos", "icon": "group", "prompts": ["a group photo of friends", "a photo of several people posing together"]},
+    {"name": "Cafe & restaurant", "icon": "cafe", "prompts": ["a photo of a cafe interior", "a photo of a restaurant interior"]},
+    {"name": "Scenery", "icon": "scenery", "prompts": ["a photo of scenery outdoors", "a landscape photo", "a photo of the sky", "a photo of the beach"]},
+    {"name": "Street & travel", "icon": "street", "prompts": ["a photo of a city street", "a photo of buildings", "a photo taken while travelling"]},
+    {"name": "Pets & animals", "icon": "pet", "prompts": ["a photo of a cat", "a photo of a dog", "a photo of an animal"]},
+    {"name": "Night & lights", "icon": "night", "prompts": ["a photo at night", "a photo of a concert stage with lights", "a photo of city lights at night"]},
+    {"name": "Screenshots", "icon": "screen", "prompts": ["a screenshot of a phone screen", "a screenshot of a chat"]},
+    {"name": "Posters & text", "icon": "text", "prompts": ["a photo of a poster", "a photo of a menu", "a photo of a document with text"]}
+  ],
+  "other_label": "Other",
+  "label_min_confidence": 0.30,
+  "similarity_threshold_ai": 0.80,
+  "similarity_threshold_basic": 0.86,
+  "label_split_threshold_ai": 0.70,
+  "attach_singletons_margin": 0.06,
+  "near_duplicate_dhash_max": 10,
+  "near_duplicate_dhash_max_without_ai": 6,
+  "near_duplicate_embedding_min": 0.95,
+  "date_gap_minutes": 30
+}

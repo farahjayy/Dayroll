@@ -8,6 +8,14 @@ from PIL import Image
 from eventsorter.tools import find_exiftool, find_ffmpeg
 
 
+@pytest.fixture(autouse=True)
+def private_data_dir(tmp_path_factory, monkeypatch) -> Path:
+    """Sessions, thumbnails and caches go to a temp folder, never the real app data folder."""
+    folder = tmp_path_factory.mktemp("dayroll-data")
+    monkeypatch.setenv("DAYROLL_DATA_DIR", str(folder))
+    return folder
+
+
 @pytest.fixture(scope="session")
 def exiftool() -> str:
     path = find_exiftool()

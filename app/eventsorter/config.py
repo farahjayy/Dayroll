@@ -18,6 +18,9 @@ SYSTEM_FILES = frozenset({"thumbs.db", "desktop.ini", ".ds_store"})
 
 def data_dir() -> Path:
     """Per-user folder for caches and session files, outside the repo and the photo folders."""
+    override = os.environ.get("DAYROLL_DATA_DIR")  # used by the tests to stay in a temp folder
+    if override:
+        return Path(override)
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
     elif sys.platform == "darwin":

@@ -1,6 +1,18 @@
-# Decisions Log — Photo Sweep App
+# Decisions Log — PhotoSweep
 
 A running record of key choices made during planning, and why — useful for future reference if revisiting or modifying the app.
+
+## Rebuild inside Dayroll (2026-12)
+
+- **The name is PhotoSweep, not "Swipe Sweep".** *Why:* the user's choice. "Swipe Sweep" was a short-lived working name and is no longer used anywhere.
+- **PhotoSweep is rebuilt inside the Dayroll app and the single HTML file is retired.** The Dayroll home screen asks which tool to use: Event Sorter or PhotoSweep. *Why:* the user wants one app with both tools. `photosweep.html` stays in git history.
+- **"Single HTML file, no server" and "Chrome/Edge only" (below) are replaced for PhotoSweep too.** It uses Dayroll's local server, bound to `127.0.0.1`, so Python does the file moves and any modern browser works. Every other decision below still holds: instant move per swipe, no auto-delete, batch of 200, no database, Ctrl+Z, and all Dedupe decisions.
+- **HEIC is now shown and fully deduped.** Dayroll already reads HEIC (`pillow-heif`), so the "convert HEIC first" and "HEIC is exact-match only" limits no longer apply. Files are still never converted.
+- **Videos are included in Sort Mode** (a judgment call made during the rebuild, to be confirmed by the user). *Why:* camera-roll folders also hold videos. Dedupe stays photos only.
+- **PhotoSweep keeps its own state, separate from the Event Sorter.** It writes no session file; the folders are the result.
+- **Dedupe's "High confidence" tier still uses dHash alone, as in the original.** dHash ignores colour, so two different pictures with the same layout can match. This is kept because nothing moves until the user confirms a group. The Event Sorter's duplicate finder, by contrast, now also requires matching colours.
+
+## Original decisions
 
 - **No mobile app.** iOS/Android photo library access is too restrictive/complex for this use case (especially iOS's locked-down Photos framework). A local desktop app achieves the same goal far more simply.
 

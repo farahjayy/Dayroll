@@ -9,7 +9,9 @@ A local Python app with a browser interface.
 - Start with one command (`python run.py`) and also a double-click launcher (`start.bat` for Windows, `start.command` for macOS). It opens the default browser at the local address.
 - Works in any modern browser (Chrome/Edge recommended). The old File System Access API limits no longer apply, because Python reads and writes the files.
 
-This replaces the "single HTML file" rule **for the Event Sorter only**. The original `photosweep.html` (Swipe Sweep) is left untouched. See `v2-03-decisions-log.md`.
+This replaces the "single HTML file" rule. PhotoSweep has been rebuilt inside the same app (`#/sweep`, see `docs/photosweep/02-technical-document.md`) and the old `photosweep.html` is retired. The app opens on a short loading screen, then a home screen where the user picks **Event Sorter** or **PhotoSweep**. See `v2-03-decisions-log.md`.
+
+**App data folder** (caches, AI model, session files; never the repo, never the photo folders): `%LOCALAPPDATA%\Dayroll` on Windows, `~/Library/Application Support/Dayroll` on macOS. The environment variable `DAYROLL_DATA_DIR` overrides it (the tests use this).
 
 ## External Tools
 
@@ -20,14 +22,15 @@ This replaces the "single HTML file" rule **for the Event Sorter only**. The ori
 
 Claude Code must not install system software without asking the user first.
 
-## Python Dependencies (suggested, keep to the lightest that works)
+## Python Dependencies (as built)
 
-- `fastapi`, `uvicorn`
+- `fastapi`, `uvicorn` (server); `tzdata` (timezone data, needed on Windows)
 - `pillow`, `pillow-heif` (thumbnails, HEIC reading)
-- `imagehash` (perceptual hash), `numpy`, `scikit-learn` (clustering)
-- A CLIP image-text model for embeddings: `open_clip_torch` + `torch` (CPU), **or** `onnxruntime` if it gives a much smaller install. Claude Code should compare the two and ask the user before downloading anything over ~1 GB.
-- `pytest` for tests
-- Everything pinned in `requirements.txt`, installed in a virtual environment (`.venv`)
+- `numpy` (perceptual hash, clustering and similarity are written with numpy; no `imagehash` or `scikit-learn`)
+- `onnxruntime` + `tokenizers` for the CLIP model (chosen over PyTorch: far smaller install)
+- `pytest`, `pytest-cov`, `httpx` for tests
+- Everything pinned in `app/requirements.txt`, installed in a virtual environment (`app/.venv`, Python 3.12)
+- `tkinter` (part of Python) opens the native folder picker, in a separate process
 
 ## Pipeline
 
@@ -44,25 +47,34 @@ Claude Code must not install system software without asking the user first.
 - The UI only ever loads thumbnails, never full-size originals, except in a "zoom" view.
 
 ### 3. Embeddings
-- CLIP image embeddings on CPU in batches, with a progress stream to the UI.
+- Model: CLIP ViT-B/32, quantized ONNX build (`Xenova/clip-vit-base-patch32`, pinned revision `6b7c5237`). Files: `vision_model_quantized.onnx`, `text_model_quantized.onnx`, `tokenizer.json`, **155,845,627 bytes (≈ 156 MB) in total**. The full-precision build would be ≈ 580 MB.
+- Downloaded once, only after the user confirms a dialog that shows the exact size. Each file is checked against its pinned checksum; a failed or partial download leaves nothing behind. Stored in the app data folder under `models/`.
+- CLIP image embeddings on CPU in batches, with progress shown in the UI (the page polls the job every 350 ms).
 - Cached by SHA-1 so re-opening the same event is instant.
-- Target: smooth for 500–1000 photos on an ordinary laptop (a few minutes at most), with honest progress and the ability to cancel.
+- **Without the model** (not downloaded yet), "look-alike moments" and "existing dates" still work. Look-alike sorting then uses a simpler vector: colour histogram + a 16×16 grey layout. "What's in them" needs the model.
+- Target: smooth for 500–1000 photos on an ordinary laptop (a few minutes at most), with honest progress.
 
 ### 4. Grouping
-- **Duplicates:** same SHA-1 = exact duplicate. Near-duplicates = perceptual hash distance small **and** embedding cosine similarity very high. Shown as a "Duplicates" group with side-by-side compare. The user may mark photos **leave out** (not copied to output). Nothing is ever deleted.
+The user picks one of three sort methods after choosing the folder:
+- **Look-alike moments** (default): average-linkage clustering on cosine similarity. A lone photo joins the nearest group if it is almost close enough; otherwise it goes to "Odds & ends". Without the AI model groups are named "Moment 1, 2…" in time order; with it, by their most likely label.
+- **What's in them**: one group per label (below).
+- **Existing dates**: files in time order, split where there is a gap of more than 30 minutes; files with weak dates go to "Unsure times".
+
+- **Duplicates:** same SHA-1 = exact duplicate. Near-duplicates = perceptual hash (dHash) distance small **and** vector cosine similarity ≥ 0.95. With the AI model the vector is the CLIP embedding (dHash ≤ 10); without it, the colour-and-layout vector (dHash ≤ 6). The vector check matters because dHash only sees brightness patterns, not colour. Shown as a "Possible duplicates" card with side-by-side compare. The user may mark photos **leave out** (not copied to output). Nothing is ever deleted.
 - **Labels:** zero-shot CLIP text prompts, e.g. food & drinks, selfies, group photo, cafe/restaurant interior, scenery/outdoor, street/travel, pets/animals, night/lights/stage, screenshot, poster/text/document, other. Below a confidence threshold → "Other".
 - **Clusters:** within a label, split further if embeddings are clearly different scenes, or if reliable (EXIF) times show a big gap. Name groups "Food", "Food 2" etc.
-- The AI is a suggestion. The user can always rename, merge, split, and move anything. The label list and thresholds live in one config file, not scattered in code.
+- The AI is a suggestion. The user can always rename, merge, split, and move anything. The label list and thresholds live in one config file (`app/eventsorter/grouping.json`), not scattered in code.
 
 ### 5. Session (autosave)
-- One plain JSON file per event in the app's data folder (`sessions/<event-slug>.json`): event settings, groups, photo order, left-out photos, undo history length.
-- Saved after every change. This is a real file the user can see and delete; it is not a database. See decisions log.
+- One plain JSON file per event in the app's data folder (`sessions/<event-id>.json`, id = event slug + 6 random hex characters): event settings, files with their old dates and date confidence, groups (name, colour, file order, time slot), left-out photos, duplicates, status (`scanning` → `review` → `stamped`) and the stamp result.
+- Written atomically (temporary file, then rename) a moment after every change. Undo/redo history lives in the page only. This is a real file the user can see and delete; it is not a database. See decisions log.
 
 ### 6. Timestamp Calculation
-- Input: ordered list of photos for each day, and that day's date, start time, end time, timezone.
-- One photo → start time. Several photos → evenly spaced from start to end inclusive, rounded to whole seconds.
-- Every timestamp must be unique and at least 1 second apart. If the window is too short for that, show a warning and ask for a longer window; never silently overlap.
-- Default timezone `Asia/Kuala_Lumpur` (+08:00), editable per event. Use proper timezone handling, not a hard-coded offset.
+- Every group has its own **time slot**: date, start time, end time. A slot whose end is earlier than its start runs past midnight.
+- When the scan finishes, the event's rough date and start/end are split into back-to-back default slots, sized by how many photos each group has. Each slot starts one second after the previous one ends. "Fit times to card order" on the board re-does this for the current card order.
+- Groups are written in slot order. Inside a slot, photos are evenly spaced from start to end inclusive, in the user's order, rounded to whole seconds (half rounds up). One photo → start time.
+- Every timestamp must be unique and at least 1 second apart. If a slot is too short for its photos, the preview names that group and asks for a longer slot. Overlapping slots give a warning; two files at the exact same second are an error. Never silently overlap.
+- Default timezone `Asia/Kuala_Lumpur` (+08:00), editable per event. Proper timezone handling (`zoneinfo`), not a hard-coded offset.
 
 ### 7. Stamper (writes the output)
 Always works on **copies** in a new output folder. Never modifies an original.
@@ -82,34 +94,40 @@ Always works on **copies** in a new output folder. Never modifies an original.
 **File names:** `{YYYYMMDD}_{HHMMSS}_{event-slug}_{NNN}.{ext}` where `NNN` is the overall position in the event, zero-padded to fit the total. Sorting by name therefore matches sorting by time.
 
 **Verification (required):**
-1. Read back every written file and compare date, time and offset with what was intended.
+1. Read back every written file and compare date, time and offset with what was intended. If a photo's EXIF can't be read back (some PNG/WebP), it is listed as "date stored in file time only".
 2. Re-check every original (size, modified time, SHA-1) to prove nothing changed.
-3. Write `manifest.csv` (original path, new name, new local time, offset, group label, notes) and a short report.
+3. Write `manifest.csv` (UTF-8 with BOM so Excel opens it: original path, new name, new local time, offset, group label, notes).
+4. Only when all of the above pass: **move the originals** into `originals-replaced/` inside the event folder, keeping any sub-folder paths, never overwriting (a clash gets " (2)"). Left-out photos stay where they are. Nothing is ever deleted.
 
 ### 8. Output
-- `<output root>/<event-slug>/` containing only files plus `manifest.csv`. **No sub-folders.**
-- Never overwrite an existing output folder; ask for a new name.
-- "Undo" for the whole run = delete the output folder (originals are untouched).
+- `<folder name> - Dayroll`, created **next to** the chosen photo folder, containing only files plus `manifest.csv`. **No sub-folders.**
+- Never overwrite an existing output folder. If the name is taken, the next free name is used (`… - Dayroll 2`, `… - Dayroll 3`) and shown in the preview.
+- "Undo" for the whole run = delete the output folder and move the files back out of `originals-replaced/`.
 
-## Suggested API (Claude Code may adjust)
+## API (as built)
 
-`POST /api/events` (create + scan), `GET /api/events/{id}`, `PATCH /api/events/{id}/groups`, `POST /api/events/{id}/preview`, `POST /api/events/{id}/stamp`, `GET /api/events/{id}/progress` (server-sent events), `GET /thumbs/{sha1}.jpg`. File paths coming from the browser must be validated to stay inside the chosen folders.
+All routes are on `127.0.0.1`. Requests with any other `Host` header are refused (DNS-rebinding guard), and every request that changes something must carry the header `X-Dayroll: 1` (a web page on another site can't add it). Long jobs return a job id; the page polls `GET /api/jobs/{id}` for progress (simpler than server-sent events and works the same).
 
-## Suggested Repository Layout
+- General: `GET /api/status`, `POST /api/pick-folder`, `POST /api/folder-summary`, `GET /api/jobs/{id}`, `POST /api/model/download`, `GET /thumbs/{sha1}.jpg`
+- Event Sorter: `GET|POST /api/events`, `GET /api/events/{id}`, `PUT /api/events/{id}/board`, `POST /api/events/{id}/preview`, `POST /api/events/{id}/stamp`, `POST /api/events/{id}/open`, `GET /api/events/{id}/files/{file id}`
+- PhotoSweep: `POST /api/sweep/open`, `GET /api/sweep/{id}/media/{index}`, `POST /api/sweep/{id}/move|undo|open-folder`, `POST /api/dedupe/scan`, `POST /api/dedupe/{id}/confirm`, `GET /api/dedupe/{id}/view/{item}`
+
+The browser never sends a file path to read or write: it sends ids, and the server looks the path up in its own session. Ids are checked against strict patterns.
+
+## Repository Layout
 
 ```
 Dayroll/
 ├── README.md                  index of everything below
 ├── CLAUDE.md                  rules Claude Code reads every session
 ├── docs/
-│   ├── v1-swipe-sorter/       the original docs 00–04, unchanged
-│   └── v2-event-sorter/       the v2-00 … v2-05 docs
-├── v1-swipe-sorter/
-│   └── photosweep.html        original app, untouched
-├── app/                       Event Sorter (Python + static UI)
-│   ├── run.py  start.bat  start.command  requirements.txt
-│   ├── eventsorter/           scanner, thumbs, embeddings, grouping, stamper, api
-│   ├── static/                index.html, css, js, fonts
+│   ├── photosweep/            PhotoSweep docs 01–04
+│   └── event-sorter/          Event Sorter docs v2-01 … v2-05
+├── app/                       the Dayroll app (both tools)
+│   ├── run.py  start.bat  start.command  requirements.txt  pytest.ini
+│   ├── eventsorter/           scanner, dates, thumbs, features, clip, grouping, timeline,
+│   │                          stamper, events, sweep (PhotoSweep), server; grouping.json
+│   ├── static/                index.html, css/, js/, img/
 │   └── tests/
 └── .gitignore                 ignores .venv, caches, sessions, any photos/output
 ```
@@ -117,9 +135,10 @@ User photos and output folders live **outside** this repository.
 
 ## Testing
 
-- Unit tests: filename date parsing, timestamp spreading (1 photo, 2 photos, window too short, multi-day), UTC conversion for video, name generation.
-- exiftool round-trip test on generated sample images and one short sample video.
-- A tiny synthetic photo set in `app/tests/` for end-to-end tests. Never commit real photos.
+- Unit tests: filename date parsing, timestamp spreading (1 photo, 2 photos, window too short, multi-day), default slots never sharing a second, UTC conversion for video, name generation, grouping and duplicates, PhotoSweep moves/undo/dedupe, the server's host and header guards.
+- exiftool round-trip test on generated sample images (JPG, PNG, HEIC) and one short sample video.
+- Synthetic photos and videos are generated by the tests themselves (`app/tests/conftest.py`). Never commit real photos.
+- Run with `cd app` then `.venv\Scripts\python.exe -m pytest` (add `--cov=eventsorter` for coverage).
 - Final manual test on a real event of ~100 photos, checked in the phone gallery.
 
 ## Known Limits
