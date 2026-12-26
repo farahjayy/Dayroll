@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 620 200" width="620" height="200" role="img" aria-label="Two stacks of tilted polaroid photos">
+  <defs>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#543C1E" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="coral" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#F2735B"/><stop offset="1" stop-color="#F2735B" stop-opacity="0.29"/></linearGradient>
+    <linearGradient id="butter" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#F4C95D"/><stop offset="1" stop-color="#F4C95D" stop-opacity="0.29"/></linearGradient>
+    <linearGradient id="sage" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#8FB996"/><stop offset="1" stop-color="#8FB996" stop-opacity="0.29"/></linearGradient>
+    <linearGradient id="sky" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#8EC5E8"/><stop offset="1" stop-color="#8EC5E8" stop-opacity="0.29"/></linearGradient>
+    <linearGradient id="lilac" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#B9A3E3"/><stop offset="1" stop-color="#B9A3E3" stop-opacity="0.29"/></linearGradient>
+    <linearGradient id="peach" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#F6B58A"/><stop offset="1" stop-color="#F6B58A" stop-opacity="0.29"/></linearGradient>
+    <g id="card">
+      <rect width="96" height="110" rx="8" fill="#FFFFFF" filter="url(#soft)"/>
+      <rect x="7" y="7" width="82" height="79" rx="4" fill="#FFFFFF"/>
+    </g>
+  </defs>
+
+  <!-- Event Sorter stack: coral, butter, sage -->
+  <g transform="translate(40 10)">
+    <g transform="translate(4 25) rotate(-9 48 55)"><use xlink:href="#card"/><rect x="7" y="7" width="82" height="79" rx="4" fill="url(#coral)"/></g>
+    <g transform="translate(74 7) rotate(4 48 55)"><use xlink:href="#card"/><rect x="7" y="7" width="82" height="79" rx="4" fill="url(#butter)"/></g>
+    <g transform="translate(140 31) rotate(11 48 55)"><use xlink:href="#card"/><rect x="7" y="7" width="82" height="79" rx="4" fill="url(#sage)"/></g>
+  </g>
+
+  <!-- PhotoSweep stack: sky, lilac, peach -->
+  <g transform="translate(340 10)">
+    <g transform="translate(34 29) rotate(-12 48 55)"><use xlink:href="#card"/><rect x="7" y="7" width="82" height="79" rx="4" fill="url(#sky)"/></g>
+    <g transform="translate(94 15) rotate(2 48 55)"><use xlink:href="#card"/><rect x="7" y="7" width="82" height="79" rx="4" fill="url(#lilac)"/></g>
+    <g transform="translate(148 35) rotate(14 48 55)"><use xlink:href="#card"/><rect x="7" y="7" width="82" height="79" rx="4" fill="url(#peach)"/></g>
+  </g>
+</svg>
