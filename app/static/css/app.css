@@ -425,3 +425,21 @@ kbd { background: var(--paper); border: 1px solid var(--line); border-bottom-wid
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+
+/* ---- Phone pairing page and the "Allow my phone" panel ---- */
+.pair { max-width: 380px; margin: 12vh auto 0; text-align: center; }
+.pair form { display: grid; gap: 10px; margin-top: 14px; }
+.pair form > * { width: 100%; min-width: 0; box-sizing: border-box; }
+.pair input { font: inherit; font-size: 1.8rem; letter-spacing: .4em; text-align: center; padding: 10px; border-radius: 12px; border: 2px solid currentColor; background: transparent; color: inherit; }
+#pair-error { color: #B3261E; min-height: 1.4em; }
+.phone-panel { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
+.phone-panel .phone-code { font-size: 1.6rem; letter-spacing: .3em; font-weight: 700; }
+
+/* ---- Remove (x) on "Pick up where you left off" cards: a red badge on the card's top-right corner ---- */
+.recent-card { position: relative; }
+.recent-card .recent-item { height: 100%; box-sizing: border-box; }
+.recent-x { position: absolute; top: -10px; right: -10px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; color: var(--card); font: 700 12px/1 var(--sans); text-shadow: 0 1px 1px rgba(90, 20, 10, .5); cursor: pointer; transform: rotate(-7deg); background: radial-gradient(circle at 36% 28%, #E9735C 0%, #D2523C 48%, #A83A28 100%); box-shadow: inset 0 -2px 4px rgba(90, 20, 10, .35), inset 0 1px 1.5px rgba(255, 255, 255, .22), 0 3px 8px rgba(100, 55, 30, .32); transition: transform var(--fast), box-shadow var(--fast); }
+.recent-x::before { content: ""; position: absolute; top: 2px; left: 6px; right: 6px; height: 9px; border-radius: 50%; background: linear-gradient(rgba(255, 255, 255, .28), rgba(255, 255, 255, 0)); pointer-events: none; }
+.recent-x:hover, .recent-x:focus-visible { transform: rotate(5deg) translateY(-2px) scale(1.1); box-shadow: inset 0 -2px 4px rgba(90, 20, 10, .35), inset 0 1px 1.5px rgba(255, 255, 255, .22), 0 7px 12px rgba(100, 55, 30, .34); }
+.recent-x:active { transform: rotate(5deg) scale(.95); box-shadow: inset 0 2px 5px rgba(170, 60, 40, .45), 0 1px 3px rgba(120, 70, 40, .3); }
+.recent-x:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }

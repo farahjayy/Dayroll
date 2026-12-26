@@ -76,6 +76,17 @@ def test_event_flow_through_the_api(client, tmp_path):
 
     board = {"groups": event["groups"], "left_out": [], "timezone": "Asia/Kuala_Lumpur"}
     assert client.put(f"/api/events/{event_id}/board", json=board, headers=HEADERS).json()["saved"]
+    seen = client.get(f"/api/events/{event_id}/revision").json()
+    assert seen["status"] == "review"
+    renamed = [{**event["groups"][0], "name": "Phone edit"}, *event["groups"][1:]]
+    mine = client.put(f"/api/events/{event_id}/board", headers=HEADERS,
+                      json={**board, "groups": renamed, "revision": seen["revision"]}).json()
+    assert mine["revision"] == seen["revision"] + 1
+    stale = client.put(f"/api/events/{event_id}/board", headers=HEADERS,
+                       json={**board, "revision": seen["revision"]})
+    assert stale.status_code == 409 and stale.json()["revision"] == mine["revision"]
+    assert client.get(f"/api/events/{event_id}/revision").json()["revision"] == mine["revision"]
+    board = {**board, "groups": renamed}
     broken = {"groups": [], "left_out": []}
     assert client.put(f"/api/events/{event_id}/board", json=broken, headers=HEADERS).status_code == 400
 
@@ -126,3 +137,121 @@ def test_dedupe_through_the_api(client, tmp_path):
     done = client.post(f"/api/dedupe/{sid}/confirm", json={"group": 0, "keep": group["suggested"]},
                        headers=HEADERS).json()
     assert done["moved"] == 1 and len(list((tmp_path / "delete").iterdir())) == 1
+
+
+# ---------------------------------------------------------------- phone access over Wi-Fi
+
+PHONE = ("192.168.1.50", 40000)
+
+
+class FakeLan:
+    def __init__(self):
+        self.running = False
+
+    def start(self):
+        self.running = True
+        return "http://192.168.1.20:8765/"
+
+    def stop(self):
+        self.running = False
+
+
+@pytest.fixture
+def phone_app():
+    lan = FakeLan()
+    app = create_app("exiftool", "ffmpeg", lan=lan)
+    laptop = TestClient(app, base_url="http://127.0.0.1")
+    phone = TestClient(app, base_url="http://192.168.1.20:8765", client=PHONE)
+    return lan, laptop, phone
+
+
+def pair_phone(laptop, phone):
+    code = laptop.post("/api/phone/enable", headers=HEADERS).json()["code"]
+    assert phone.post("/api/phone/pair", json={"code": code}, headers=HEADERS).status_code == 200
+
+
+def test_phone_is_refused_while_the_switch_is_off(phone_app):
+    _, _, phone = phone_app
+    assert phone.get("/api/status").status_code == 403
+
+
+def test_switch_starts_and_stops_the_wifi_listener(phone_app):
+    lan, laptop, _ = phone_app
+    state = laptop.post("/api/phone/enable", headers=HEADERS).json()
+    assert lan.running and state["url"].startswith("http://192.168.") and len(state["code"]) == 6
+    assert laptop.post("/api/phone/disable", headers=HEADERS).json()["enabled"] is False
+    assert not lan.running
+
+
+def test_unpaired_phone_only_sees_the_code_page(phone_app):
+    _, laptop, phone = phone_app
+    laptop.post("/api/phone/enable", headers=HEADERS)
+    assert "6-digit code" in phone.get("/").text
+    assert phone.get("/api/events").status_code == 401
+
+
+def test_right_code_pairs_the_phone_and_unlocks_the_app(phone_app):
+    _, laptop, phone = phone_app
+    pair_phone(laptop, phone)
+    status = phone.get("/api/status").json()
+    assert status["remote"] is True
+    assert "Dayroll" in phone.get("/").text and "6-digit" not in phone.get("/").text
+
+
+def test_wrong_codes_lock_pairing_and_change_the_code(phone_app):
+    _, laptop, phone = phone_app
+    code = laptop.post("/api/phone/enable", headers=HEADERS).json()["code"]
+    wrong = "000000" if code != "000000" else "111111"
+    for _ in range(5):
+        assert phone.post("/api/phone/pair", json={"code": wrong}, headers=HEADERS).status_code == 403
+    assert phone.post("/api/phone/pair", json={"code": code}, headers=HEADERS).status_code == 403
+    assert laptop.get("/api/phone").json()["code"] != code
+
+
+def test_paired_phone_cannot_open_laptop_windows_or_change_phone_access(phone_app, tmp_path):
+    _, laptop, phone = phone_app
+    pair_phone(laptop, phone)
+    for url in ("/api/pick-folder", "/api/phone/disable", "/api/phone/enable", "/api/events/x/open"):
+        assert phone.post(url, headers=HEADERS).status_code == 403
+    assert phone.get("/api/phone").status_code == 403
+    assert phone.post("/api/folder-summary", json={"path": str(tmp_path)}, headers=HEADERS).status_code == 200
+
+
+def test_switching_off_forgets_paired_phones(phone_app):
+    _, laptop, phone = phone_app
+    pair_phone(laptop, phone)
+    laptop.post("/api/phone/disable", headers=HEADERS)
+    laptop.post("/api/phone/enable", headers=HEADERS)
+    assert phone.get("/api/events").status_code == 401
+
+
+def test_phone_with_a_public_address_or_a_name_for_host_is_refused(phone_app):
+    _, laptop, _ = phone_app
+    app = laptop.app
+    laptop.post("/api/phone/enable", headers=HEADERS)
+    outside = TestClient(app, base_url="http://192.168.1.20:8765", client=("8.8.8.8", 1))
+    assert outside.get("/").status_code == 403
+    rebinding = TestClient(app, base_url="http://evil.example:8765", client=PHONE)
+    assert rebinding.get("/").status_code == 403
+
+
+def test_phone_changes_still_need_the_dayroll_header(phone_app, tmp_path):
+    _, laptop, phone = phone_app
+    pair_phone(laptop, phone)
+    assert phone.post("/api/folder-summary", json={"path": str(tmp_path)}).status_code == 403
+
+
+def test_removing_an_event_over_the_api(client, tmp_path):
+    folder = tmp_path / "Lunch"
+    folder.mkdir()
+    make_jpeg(folder / "IMG_20261213_120000.jpg")
+    body = {"folder": str(folder), "name": "Lunch", "sort_method": "similarity",
+            "date": "2026-12-13", "start": "12:00", "end": "13:00"}
+    created = client.post("/api/events", json=body, headers=HEADERS).json()
+    assert wait(client, created["job"])["error"] is None
+    url = f"/api/events/{created['event']}"
+    assert client.delete(url).status_code == 403  # needs the Dayroll header like every change
+    assert client.delete(url, headers=HEADERS).json() == {"removed": True}
+    assert client.get(url).status_code == 404
+    assert client.delete(url, headers=HEADERS).status_code == 404
+    assert (folder / "IMG_20261213_120000.jpg").is_file()

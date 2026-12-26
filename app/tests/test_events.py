@@ -98,6 +98,29 @@ def test_board_rejects_lost_duplicated_or_foreign_photos(two_scenes, exiftool, f
         events.apply_board(event, bad_id)
 
 
+def test_board_revision_counts_real_changes_only(two_scenes, exiftool, ffmpeg):
+    event = events.run_scan(make_event(two_scenes), exiftool, ffmpeg)
+    start = events.revision_of(event)
+    same = events.apply_board(event, board_of(event))
+    assert events.revision_of(same) == start  # opening the board must not look like an edit
+    edited = board_of(same)
+    edited["groups"][0]["name"] = "Renamed"
+    assert events.revision_of(events.apply_board(same, edited)) == start + 1
+
+
+def test_board_saved_from_an_old_revision_is_refused(two_scenes, exiftool, ffmpeg):
+    event = events.run_scan(make_event(two_scenes), exiftool, ffmpeg)
+    seen = events.revision_of(event)
+    other_device = board_of(event)
+    other_device["groups"][0]["name"] = "From the phone"
+    events.apply_board(event, other_device | {"revision": seen})
+    stale = board_of(event)
+    stale["groups"][0]["name"] = "From the laptop"
+    with pytest.raises(events.BoardConflict):
+        events.apply_board(events.load(event["id"]), stale | {"revision": seen})
+    assert events.load(event["id"])["groups"][0]["name"] == "From the phone"
+
+
 def test_preview_reports_too_short_slots_instead_of_overlapping(two_scenes, exiftool, ffmpeg):
     event = events.run_scan(make_event(two_scenes), exiftool, ffmpeg)
     board = board_of(event)
@@ -142,3 +165,19 @@ def test_unknown_or_malicious_event_ids_are_refused():
     for bad in ("../secrets", "nope", "A" * 100, "x/../../y"):
         with pytest.raises(events.EventError):
             events.load(bad)
+
+
+def test_removing_an_event_forgets_it_but_never_touches_photos(two_scenes, exiftool, ffmpeg):
+    event = events.run_scan(make_event(two_scenes), exiftool, ffmpeg)
+    before = sorted(p.name for p in two_scenes.iterdir())
+    events.remove(event["id"])
+    assert event["id"] not in [e["id"] for e in events.list_events()]
+    assert sorted(p.name for p in two_scenes.iterdir()) == before
+    with pytest.raises(events.EventError):
+        events.remove(event["id"])
+
+
+def test_an_event_that_is_still_scanning_cannot_be_removed(tmp_path):
+    event = events.save(make_event(tmp_path))
+    with pytest.raises(events.EventError, match="scanning"):
+        events.remove(event["id"])

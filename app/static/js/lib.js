@@ -4,7 +4,12 @@
 const CHANGE_HEADER = { "X-Dayroll": "1", "Content-Type": "application/json" };
 const POLL_MS = 350;
 
-export class ApiError extends Error {}
+// True when this page is open on a phone (not on the laptop itself): no folder dialog there.
+export const device = { remote: false };
+
+export class ApiError extends Error {
+  constructor(message, status = 0) { super(message); this.status = status; }
+}
 
 async function request(method, url, body) {
   const options = { method, headers: method === "GET" ? {} : CHANGE_HEADER };
@@ -18,7 +23,7 @@ async function request(method, url, body) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const detail = typeof data.detail === "string" ? data.detail : "Something went wrong. Please try again.";
-    throw new ApiError(detail);
+    throw new ApiError(detail, response.status);
   }
   return data;
 }
@@ -27,6 +32,7 @@ export const api = {
   get: (url) => request("GET", url),
   post: (url, body = {}) => request("POST", url, body),
   put: (url, body) => request("PUT", url, body),
+  delete: (url) => request("DELETE", url),
 };
 
 export async function waitForJob(jobId, onProgress = () => {}) {

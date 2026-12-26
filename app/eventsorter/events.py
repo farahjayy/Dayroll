@@ -47,6 +47,15 @@ def _session_path(event_id: str) -> Path:
     return sessions_dir() / f"{event_id}.json"
 
 
+class BoardConflict(EventError):
+    """The board was changed from another device after this one last looked."""
+
+
+def revision_of(event: dict) -> int:
+    """Goes up by one on every real board change, so a second device can tell it is out of date."""
+    return int(event.get("revision", 0))
+
+
 def save(event: dict) -> dict:
     path = _session_path(event["id"])
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -61,6 +70,13 @@ def load(event_id: str) -> dict:
     if not path.is_file():
         raise EventError("That event doesn't exist.")
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def remove(event_id: str) -> None:
+    """Forget an event: deletes only Dayroll's own saved progress, never photos or output folders."""
+    if load(event_id).get("status") == "scanning":
+        raise EventError("This event is still scanning. Wait for it to finish first.")
+    _session_path(event_id).unlink(missing_ok=True)
 
 
 def list_events() -> list[dict]:
@@ -232,6 +248,9 @@ def apply_board(event: dict, board: dict) -> dict:
     """Validate a full board from the browser and save it. Every file must appear exactly once."""
     if event.get("status") != "review":
         raise EventError("This event can't be changed any more.")
+    seen_revision = board.get("revision")
+    if seen_revision is not None and seen_revision != revision_of(event):
+        raise BoardConflict("This event was changed on another device. Showing the latest version.")
     known = {f["id"] for f in event["files"]}
     groups, seen = [], set()
     for raw in board.get("groups", []):
@@ -244,7 +263,12 @@ def apply_board(event: dict, board: dict) -> dict:
         raise EventError("Some photos went missing from the board. Please reload.")
     left_out = sorted({str(i) for i in board.get("left_out", [])} & known)
     timezone = check_timezone(board.get("timezone", event["timezone"]))
-    return save(event | {"groups": groups, "left_out": left_out, "timezone": timezone})
+    unchanged = (groups == event.get("groups") and left_out == event.get("left_out")
+                 and timezone == event.get("timezone"))
+    if unchanged:
+        return event
+    return save(event | {"groups": groups, "left_out": left_out, "timezone": timezone,
+                         "revision": revision_of(event) + 1})
 
 
 def plan(event: dict) -> tuple[list[StampJob], list[str]]:

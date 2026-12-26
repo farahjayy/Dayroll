@@ -1,5 +1,5 @@
 // Router: #/ home · #/sorter/... Event Sorter · #/sweep PhotoSweep.
-import { api, closeMenu, h, mount, showError } from "./lib.js";
+import { api, closeMenu, device, h, mount, showError } from "./lib.js";
 import { renderHome } from "./home.js";
 import { renderNewEvent } from "./sorter-new.js";
 import { renderScan } from "./sorter-scan.js";
@@ -50,6 +50,7 @@ async function start() {
     new Promise((resolve) => setTimeout(resolve, SPLASH_MIN_MS)),
   ]);
   app.status = status;
+  device.remote = Boolean(status?.remote);
   window.addEventListener("hashchange", route);
   route();
 }

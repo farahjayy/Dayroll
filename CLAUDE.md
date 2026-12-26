@@ -13,7 +13,7 @@ Docs: `docs/event-sorter/` and `docs/photosweep/`. The docs hold firm decisions.
 - Test on sample or copied files only.
 - No cloud, no uploads, no cloud AI, no face recognition, no analytics. The only network use is the one-time AI model download the user approved after seeing its size.
 - No database. State = real files (output folder, `manifest.csv`, one JSON session file per event).
-- Frontend is plain HTML/CSS/JS, no npm or build step, no assets loaded from the internet. Server binds to `127.0.0.1` only.
+- Frontend is plain HTML/CSS/JS, no npm or build step, no assets loaded from the internet. Server binds to `127.0.0.1` only. The one exception: while the user has switched on "Allow my phone" on the home screen, it also answers on the laptop's private Wi-Fi address, only to phones that entered the 6-digit pairing code (see `app/eventsorter/phone.py`). It is off at every start.
 - Output is one flat folder, no sub-folders. Groups are for review only.
 - Default timezone Asia/Kuala_Lumpur (+08:00); write the offset into files. Video dates are stored in UTC.
 - Never install system software (exiftool, ffmpeg, Python) without asking first.

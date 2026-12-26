@@ -1,6 +1,6 @@
 // PhotoSweep inside Dayroll: Sort (swipe keep / delete / maybe) and Dedupe (find copies across folders).
 // Every swipe is a real move into keep/ delete/ maybe/ inside the chosen folder. Nothing is ever deleted.
-import { api, confirmDialog, h, mount, plural, showError, thumbUrl, title, toast, waitForJob } from "./lib.js";
+import { api, confirmDialog, device, h, mount, plural, showError, thumbUrl, title, toast, waitForJob } from "./lib.js";
 
 const SWIPE_DISTANCE = 120;
 const sortState = { session: null, current: 0, sortedThisBatch: 0 };
@@ -9,13 +9,14 @@ let busy = false;
 
 function folderPicker(onPath, buttonText) {
   const input = h("input", { type: "text", placeholder: "…or paste a folder path", style: { flex: "1", minWidth: "min(280px, 100%)" } });
+  const browse = device.remote ? null : h("button.btn.btn-primary", { type: "button", onclick: async () => {
+    try {
+      const { path } = await api.post("/api/pick-folder");
+      if (path) onPath(path);
+    } catch (err) { showError(err); }
+  } }, buttonText);
   return h("div.row", {},
-    h("button.btn.btn-primary", { type: "button", onclick: async () => {
-      try {
-        const { path } = await api.post("/api/pick-folder");
-        if (path) onPath(path);
-      } catch (err) { showError(err); }
-    } }, buttonText),
+    browse,
     input,
     h("button.btn.btn-ghost", { type: "button", onclick: () => input.value.trim() && onPath(input.value.trim()) }, "Use"));
 }

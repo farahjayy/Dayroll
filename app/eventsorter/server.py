@@ -1,7 +1,9 @@
-"""Dayroll's local web server: serves the UI and a small JSON API. Bound to 127.0.0.1 only.
+"""Dayroll's local web server: serves the UI and a small JSON API. Bound to 127.0.0.1 only,
+unless the user switches on phone access (see phone.py), which adds the private Wi-Fi address.
 
 Every change request must carry the `X-Dayroll: 1` header (a browser won't let another website
 send it without permission) and the Host header must be local (blocks DNS-rebinding tricks).
+A request from another device must also come from a paired phone on a private network.
 """
 import logging
 import os
@@ -21,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import clip as clip_model
-from . import events, sweep
+from . import events, phone as phone_access, sweep
 from .config import DEFAULT_TIMEZONE, IMAGE_EXTENSIONS, VIDEO_EXTENSIONS, thumbs_dir
 from .dates import parse_filename_date
 from .scanner import list_media
@@ -78,6 +80,10 @@ class Jobs:
             if job_id not in self._jobs:
                 raise HTTPException(404, "That job doesn't exist.")
             return dict(self._jobs[job_id])
+
+
+class PairBody(BaseModel):
+    code: str = Field(max_length=12)
 
 
 class FolderBody(BaseModel):
@@ -142,8 +148,9 @@ def folder_summary(path: str, recursive: bool) -> dict:
 
 def _general_routes(app: FastAPI, jobs: Jobs, tools: dict) -> None:
     @app.get("/api/status")
-    def status() -> dict:
+    def status(request: Request) -> dict:
         return {
+            "remote": request.state.remote,
             "exiftool": bool(tools["exiftool"]), "ffmpeg": bool(tools["ffmpeg"]),
             "exiftool_help": None if tools["exiftool"] else exiftool_install_help(),
             "model": {"installed": clip_model.is_installed(), "bytes": clip_model.DOWNLOAD_BYTES},
@@ -213,6 +220,21 @@ def _event_routes(app: FastAPI, jobs: Jobs, tools: dict) -> None:
     def get_event(event_id: str) -> dict:
         return event_or_404(event_id)
 
+    @app.delete("/api/events/{event_id}")
+    def remove_event(event_id: str) -> dict:
+        event_or_404(event_id)
+        try:
+            events.remove(event_id)
+        except events.EventError as err:
+            raise HTTPException(400, str(err)) from err
+        return {"removed": True}
+
+    @app.get("/api/events/{event_id}/revision")
+    def get_revision(event_id: str) -> dict:
+        """What the open boards poll: cheap to answer, changes whenever another device edits."""
+        event = event_or_404(event_id)
+        return {"revision": events.revision_of(event), "status": event.get("status")}
+
     @app.put("/api/events/{event_id}/board")
     async def put_board(event_id: str, request: Request) -> dict:
         board = await request.json()
@@ -220,9 +242,12 @@ def _event_routes(app: FastAPI, jobs: Jobs, tools: dict) -> None:
             raise HTTPException(400, "Bad board.")
         try:
             saved = events.apply_board(event_or_404(event_id), board)
+        except events.BoardConflict as err:
+            current = events.revision_of(event_or_404(event_id))
+            return JSONResponse({"detail": str(err), "revision": current}, status_code=409)
         except events.EventError as err:
             raise HTTPException(400, str(err)) from err
-        return {"saved": True, "left_out": saved["left_out"]}
+        return {"saved": True, "left_out": saved["left_out"], "revision": events.revision_of(saved)}
 
     @app.post("/api/events/{event_id}/preview")
     def preview(event_id: str) -> dict:
@@ -316,16 +341,71 @@ def _sweep_routes(app: FastAPI, jobs: Jobs) -> None:
         return media_response(item.path)
 
 
-def create_app(exiftool: str | None = None, ffmpeg: str | None = None) -> FastAPI:
+def _phone_routes(app: FastAPI, phone: phone_access.PhoneAccess) -> None:
+    @app.get("/api/phone")
+    def phone_state() -> dict:
+        return phone.state()
+
+    @app.post("/api/phone/enable")
+    def phone_enable() -> dict:
+        try:
+            return phone.enable()
+        except (OSError, RuntimeError) as err:
+            raise HTTPException(400, str(err) or "Couldn't start phone access.") from err
+
+    @app.post("/api/phone/disable")
+    def phone_disable() -> dict:
+        return phone.disable()
+
+    @app.post("/api/phone/pair")
+    def phone_pair(body: PairBody) -> JSONResponse:
+        token = phone.pair(body.code)
+        if token is None:
+            wait = "Too many wrong codes. Wait a moment, then use the new code on the laptop." if phone.locked() \
+                else "That code isn't right."
+            return JSONResponse({"detail": wait}, status_code=403)
+        reply = JSONResponse({"paired": True})
+        reply.set_cookie(phone_access.COOKIE, token, httponly=True, samesite="strict", max_age=7 * 86400)
+        return reply
+
+
+def _remote_denied(request: Request, phone: phone_access.PhoneAccess, client: str, host: str) -> Response | None:
+    """None if this request from another device may go on; otherwise the reply that turns it away."""
+    path = request.url.path
+    if not phone.enabled:
+        return JSONResponse({"detail": "Phone access is switched off on the laptop."}, status_code=403)
+    if not (phone_access.is_private_network(client) and phone_access.is_private_network(host)):
+        return JSONResponse({"detail": "Dayroll only answers on your home network."}, status_code=403)
+    if phone_access.LAPTOP_ONLY.search(path):
+        return JSONResponse({"detail": "Do this on the laptop."}, status_code=403)
+    if phone.is_paired(request.cookies.get(phone_access.COOKIE)):
+        return None
+    if not phone_access.OPEN_TO_UNPAIRED.match(path):
+        return JSONResponse({"detail": "Enter the code from the laptop first."}, status_code=401)
+    if path == "/" and request.method in {"GET", "HEAD"}:
+        return FileResponse(STATIC / "pair.html", headers={"Cache-Control": "no-store"})
+    return None
+
+
+def create_app(exiftool: str | None = None, ffmpeg: str | None = None,
+               lan: phone_access.LanListener | None = None) -> FastAPI:
     app = FastAPI(title="Dayroll", docs_url=None, redoc_url=None, openapi_url=None)
     jobs = Jobs()
     tools = {"exiftool": exiftool if exiftool is not None else find_exiftool(),
              "ffmpeg": ffmpeg if ffmpeg is not None else find_ffmpeg()}
 
+    phone = phone_access.PhoneAccess(lan)
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
-        host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
-        if host not in LOCAL_HOSTS:
+        client = request.client.host if request.client else ""
+        host = phone_access.host_name(request.headers.get("host") or "")
+        request.state.remote = phone_access.is_remote(client)
+        if request.state.remote:
+            denied = _remote_denied(request, phone, client, host)
+            if denied is not None:
+                return denied
+        elif host not in LOCAL_HOSTS:
             return JSONResponse({"detail": "Dayroll only answers on this computer."}, status_code=403)
         if request.method not in {"GET", "HEAD"} and request.headers.get(CHANGE_HEADER) != "1":
             return JSONResponse({"detail": "Missing Dayroll header."}, status_code=403)
@@ -334,6 +414,7 @@ def create_app(exiftool: str | None = None, ffmpeg: str | None = None) -> FastAP
     _general_routes(app, jobs, tools)
     _event_routes(app, jobs, tools)
     _sweep_routes(app, jobs)
+    _phone_routes(app, phone)
 
     @app.get("/")
     def index() -> FileResponse:

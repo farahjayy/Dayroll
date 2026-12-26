@@ -1,6 +1,6 @@
 // New event: 1 choose folder → 2 how to sort (picker card) → 3 name, date, time window, timezone.
 import {
-  api, confirmDialog, formatBytes, h, icon, mount, plural, showError, title, toast, waitForJob,
+  api, confirmDialog, device, formatBytes, h, icon, mount, plural, showError, title, toast, waitForJob,
 } from "./lib.js";
 
 const TIMEZONES = [
@@ -76,7 +76,7 @@ export function renderNewEvent(app) {
   const s1 = step("1", "Choose the event's folder", [
     h("p.muted", { text: "Put every photo and video from the event in one folder first." }),
     h("div.row", {},
-      h("button.btn.btn-primary", { type: "button", onclick: pick }, icon("folder", 20, "#FFFDF8"), "Choose folder…"),
+      device.remote ? null : h("button.btn.btn-primary", { type: "button", onclick: pick }, icon("folder", 20, "#FFFDF8"), "Choose folder…"),
       pathInput,
       h("button.btn.btn-ghost", { type: "button", onclick: () => pathInput.value.trim() && useFolder(pathInput.value.trim()) }, "Use")),
     h("div.row", { style: { marginTop: "10px" } }, h("label.check", {}, recursive, "Include sub-folders")),

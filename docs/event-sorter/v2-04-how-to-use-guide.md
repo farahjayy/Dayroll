@@ -56,3 +56,20 @@ Put **all photos and videos of one event** into one folder on the laptop. Keep a
 - **Video date looks wrong:** report it; video dates are stored in UTC and the app is tested on this, but galleries vary.
 - **The scan is slow the first time:** the AI is reading every photo. The next time the same event is opened it's instant.
 - **A file is listed as "date stored in file time only":** its format can't hold a proper capture date. The order is still right in most apps.
+
+## Use it from your phone
+
+1. Start Dayroll on the laptop as usual. Phone and laptop must be on the same home Wi-Fi.
+2. On the home screen, press **Allow my phone**. It shows an address like `http://192.168.0.230:8765/` and a 6-digit code.
+3. The first time, Windows may ask about the firewall: allow it for **Private networks**.
+4. On the phone, open that address in the browser and enter the code.
+5. Use Dayroll as on the laptop. To pick a folder, type or paste its path on the laptop (the folder window can only open on the laptop). To move photos between groups, tap them, then "Move selected to…".
+6. Laptop and phone stay in step by themselves: a change on one shows up on the other within a few seconds, with a short "Updated from your other device" note. If you change the same event on both at the same moment, the first save wins and the other device says so.
+7. Press **Stop phone access** when you're done. Closing Dayroll also switches it off.
+
+The photos never leave the laptop; the phone only shows them. Don't use this on public Wi-Fi.
+
+## Removing an old event from the home list
+
+On the home screen, each card under "Pick up where you left off" has a small **✕** at its top right. It asks first, then forgets that event's saved progress. It never touches your photos, your sorted `<folder> - Dayroll` folder or `originals-replaced/`. An event that is still scanning can't be removed until the scan finishes.
+

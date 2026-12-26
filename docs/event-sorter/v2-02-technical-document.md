@@ -4,7 +4,7 @@
 
 A local Python app with a browser interface.
 
-- Python 3.11+, **FastAPI + uvicorn**, bound to `127.0.0.1` only (never exposed to the network)
+- Python 3.11+, **FastAPI + uvicorn**, bound to `127.0.0.1` only. The single exception is phone access (see "Phone access over Wi-Fi" below), which the user switches on and which is off at every start
 - Frontend: plain HTML, CSS and vanilla JavaScript served by the app. **No npm, no bundler, no build step.**
 - Start with one command (`python run.py`) and also a double-click launcher (`start.bat` for Windows, `start.command` for macOS). It opens the default browser at the local address.
 - Works in any modern browser (Chrome/Edge recommended). The old File System Access API limits no longer apply, because Python reads and writes the files.
@@ -106,7 +106,7 @@ Always works on **copies** in a new output folder. Never modifies an original.
 
 ## API (as built)
 
-All routes are on `127.0.0.1`. Requests with any other `Host` header are refused (DNS-rebinding guard), and every request that changes something must carry the header `X-Dayroll: 1` (a web page on another site can't add it). Long jobs return a job id; the page polls `GET /api/jobs/{id}` for progress (simpler than server-sent events and works the same).
+All routes are on `127.0.0.1`. Requests from this computer with any other `Host` header are refused (DNS-rebinding guard), and every request that changes something must carry the header `X-Dayroll: 1` (a web page on another site can't add it). Long jobs return a job id; the page polls `GET /api/jobs/{id}` for progress (simpler than server-sent events and works the same).
 
 - General: `GET /api/status`, `POST /api/pick-folder`, `POST /api/folder-summary`, `GET /api/jobs/{id}`, `POST /api/model/download`, `GET /thumbs/{sha1}.jpg`
 - Event Sorter: `GET|POST /api/events`, `GET /api/events/{id}`, `PUT /api/events/{id}/board`, `POST /api/events/{id}/preview`, `POST /api/events/{id}/stamp`, `POST /api/events/{id}/open`, `GET /api/events/{id}/files/{file id}`
@@ -147,3 +147,20 @@ User photos and output folders live **outside** this repository.
 - Galleries can cache old dates; after copying fixed files to the phone, remove old copies and trigger a rescan.
 - Google Photos: re-uploading creates duplicates; delete the old ones.
 - AI grouping is not perfect; that is why review is built in.
+
+## Phone access over Wi-Fi
+
+Lets the user drive Dayroll from a phone on the same home Wi-Fi. Photos stay on the laptop; the phone is only a second screen. Code: `app/eventsorter/phone.py`, the guard in `server.py`, `WifiListener` in `run.py`.
+
+- **Switch:** "Allow my phone" on the laptop's home screen (`POST /api/phone/enable` / `disable`). Only then does a second server start on the laptop's private Wi-Fi address, same port. Switching off stops it and forgets every paired phone. State is in memory only, so it is off at every start.
+- **Pairing:** a random 6-digit code is shown on the laptop. The phone enters it on `/` (the pairing page, `static/pair.html`) and gets an HttpOnly, SameSite=Strict cookie. Five wrong codes make a new code and lock pairing for 30 seconds.
+- **Who is accepted:** the phone's address and the `Host` header must both be private-network IP addresses (no names, so DNS rebinding can't work). Change requests still need `X-Dayroll: 1`.
+- **Laptop only:** the folder dialog, "open folder" buttons, the model download and the phone switch itself (including reading the code) are refused from a phone. On a phone the "Choose folder" button is hidden; paste or type the folder path instead.
+- **Not encrypted:** plain http on the home network. Use it only on Wi-Fi you trust, not on public Wi-Fi.
+- **Windows Firewall** asks once the first time; choose "Private networks".
+- **Not built yet:** sending photos from the phone to the laptop.
+
+### Keeping two devices in step
+
+Each event has a `revision` number that goes up by one on every real board change (saving an unchanged board changes nothing). A board save carries the revision it was built on; if the event has moved on, the server refuses with 409 and the current revision, instead of silently overwriting the other device's work. An open board asks `GET /api/events/{id}/revision` every ~2.5 s (paused while the tab is hidden) and loads the newer board when the revision moved, but never while this device has unsaved changes or the user is typing in a field; undo history starts fresh after such a load. If both devices edit at once, the first save wins: the other device is told so and loads that version. The home screen's "Pick up where you left off" list refreshes every 4 s the same way. PhotoSweep sessions are not synced yet.
+

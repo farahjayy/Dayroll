@@ -2,6 +2,7 @@
 import {
   ACCENTS, api, clockOf, closeMenu, h, icon, isTouchScreen, mount, niceDate, plural, popupMenu, showError, thumbUrl, title, toast,
 } from "./lib.js";
+import { watchBoard } from "./sorter-sync.js";
 import { closeDrawer, openDrawer, openDuplicates, refreshDrawer } from "./sorter-drawer.js";
 
 const SAVE_DELAY_MS = 600;
@@ -73,6 +74,7 @@ export function fitTimes(groups, leftOut) {
 function createBoard(event) {
   const b = {
     event,
+    revision: event.revision ?? 0,
     files: Object.fromEntries(event.files.map((f) => [f.id, f])),
     groups: event.groups,
     leftOut: new Set(event.left_out),
@@ -80,6 +82,15 @@ function createBoard(event) {
     future: [],
     reviewedDuplicates: new Set(),
     preview: null,
+  };
+  // Take a newer version of the board saved from another device. Undo history can't span it.
+  b.adopt = (fresh) => {
+    b.event = { ...b.event, timezone: fresh.timezone };
+    b.revision = fresh.revision ?? 0;
+    b.groups = fresh.groups;
+    b.leftOut = new Set(fresh.left_out);
+    b.history = [];
+    b.future = [];
   };
   b.snapshot = () => ({ groups: b.groups, leftOut: [...b.leftOut] });
   b.restore = (snap) => { b.groups = snap.groups; b.leftOut = new Set(snap.leftOut); };
@@ -118,23 +129,30 @@ function createBoard(event) {
 
 // ---------------------------------------------------------------- saving & preview
 
-function makeSaver(b, status) {
+function makeSaver(b, status, onClash) {
   let timer = null;
   let pending = null;
   const save = () => {
     timer = null;
     status.textContent = "Saving…";
-    const board = { groups: b.groups, left_out: [...b.leftOut], timezone: b.event.timezone };
-    pending = api.put(`/api/events/${b.event.id}/board`, board)
-      .then(async () => {
+    const board = { groups: b.groups, left_out: [...b.leftOut], timezone: b.event.timezone, revision: b.revision };
+    const request = api.put(`/api/events/${b.event.id}/board`, board)
+      .then(async (saved) => {
+        b.revision = saved.revision;
         status.textContent = "Saved just now";
         b.preview = await api.post(`/api/events/${b.event.id}/preview`);
         b.renderRibbon();
       })
-      .catch((err) => { status.textContent = "Not saved"; showError(err); });
-    return pending;
+      .catch(async (err) => {
+        status.textContent = "Not saved";
+        if (err.status === 409) { pending = null; await onClash(); status.textContent = "Saved"; } else showError(err);
+      });
+    pending = request;
+    request.finally(() => { if (pending === request) pending = null; });
+    return request;
   };
   return {
+    idle: () => !timer && !pending,
     soon: () => { clearTimeout(timer); status.textContent = "Unsaved changes…"; timer = setTimeout(save, SAVE_DELAY_MS); },
     now: async () => { if (timer) { clearTimeout(timer); await save(); } else if (pending) await pending; },
     first: save,
@@ -301,7 +319,8 @@ export async function renderBoard(app, eventId) {
   const ribbon = h("section.ribbon", { "aria-label": "Final order" });
   const undo = h("button.btn.btn-small", { type: "button", onclick: () => b.undo(), title: "Ctrl+Z" }, "↶ Undo");
   const redo = h("button.btn.btn-small", { type: "button", onclick: () => b.redo(), title: "Ctrl+Y" }, "↷ Redo");
-  const saver = makeSaver(b, status);
+  let sync = null;
+  const saver = makeSaver(b, status, () => sync.clash());
 
   b.render = () => {
     grid.replaceChildren(...[duplicatesCard(b), ...b.groups.map((g, i) => groupCard(b, g, i))].filter(Boolean));
@@ -320,7 +339,7 @@ export async function renderBoard(app, eventId) {
     if (mod && (key === "y" || (key === "z" && e.shiftKey))) { e.preventDefault(); b.redo(); }
   };
   document.addEventListener("keydown", keys);
-  app.cleanup = () => { document.removeEventListener("keydown", keys); ribbon.remove(); closeDrawer(); saver.now(); };
+  app.cleanup = () => { sync.stop(); document.removeEventListener("keydown", keys); ribbon.remove(); closeDrawer(); saver.now(); };
 
   const weakCount = event.files.filter((f) => f.weak).length;
   mount(
@@ -350,5 +369,6 @@ export async function renderBoard(app, eventId) {
     card.classList.add("fly-in");
     card.style.animationDelay = `${Math.min(i, 12) * 40}ms`;
   });
+  sync = watchBoard(b, saver);
   saver.first();
 }
