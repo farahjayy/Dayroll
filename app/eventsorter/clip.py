@@ -112,6 +112,14 @@ def unit_rows(rows: np.ndarray) -> np.ndarray:
     return rows / np.where(norms == 0, 1, norms)
 
 
+def pad_tokens(ids: list[int]) -> tuple[list[int], list[int]]:
+    """Cut to TEXT_LENGTH (keeping the closing end-of-text token) or pad up to it, with a matching mask."""
+    if len(ids) > TEXT_LENGTH:
+        ids = ids[:TEXT_LENGTH - 1] + [ids[-1]]
+    padding = TEXT_LENGTH - len(ids)
+    return ids + [PAD_ID] * padding, [1] * len(ids) + [0] * padding
+
+
 class Clip:
     """Loaded model. Create once per scan; loading takes a second or two."""
 
@@ -125,9 +133,9 @@ class Clip:
         providers = ["CPUExecutionProvider"]
         self._vision = ort.InferenceSession(str(folder / "vision.onnx"), options, providers=providers)
         self._text = ort.InferenceSession(str(folder / "text.onnx"), options, providers=providers)
-        self._tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
-        self._tokenizer.enable_padding(length=TEXT_LENGTH, pad_id=PAD_ID)
-        self._tokenizer.enable_truncation(TEXT_LENGTH)
+        tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
+        # tokenizers 1.x needs .compile() before encoding; 0.x encodes directly. Padding is done by hand below.
+        self._tokenizer = tokenizer.compile() if hasattr(tokenizer, "compile") else tokenizer
 
     @staticmethod
     def _output(session, wanted: str) -> str:
@@ -140,10 +148,10 @@ class Clip:
         return unit_rows(self._vision.run([out], {"pixel_values": batch})[0])
 
     def embed_texts(self, texts: list[str]) -> np.ndarray:
-        encoded = self._tokenizer.encode_batch(texts)
-        feeds = {"input_ids": np.array([e.ids for e in encoded], dtype=np.int64)}
+        rows = [pad_tokens(e.ids) for e in self._tokenizer.encode_batch(texts)]
+        feeds = {"input_ids": np.array([ids for ids, _ in rows], dtype=np.int64)}
         if "attention_mask" in {i.name for i in self._text.get_inputs()}:
-            feeds["attention_mask"] = np.array([e.attention_mask for e in encoded], dtype=np.int64)
+            feeds["attention_mask"] = np.array([mask for _, mask in rows], dtype=np.int64)
         out = self._output(self._text, "text_embeds")
         return unit_rows(self._text.run([out], feeds)[0])
 
