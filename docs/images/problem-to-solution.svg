@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 340" width="960" height="340" role="img" aria-label="Unsorted photos are split into groups, then written back in order">
+<defs>
+<filter id="soft" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#543C1E" flood-opacity="0.2"/></filter>
+<linearGradient id="coral" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#F2735B"/><stop offset="1" stop-color="#F2735B" stop-opacity="0.35"/></linearGradient>
+<linearGradient id="butter" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#F4C95D"/><stop offset="1" stop-color="#F4C95D" stop-opacity="0.35"/></linearGradient>
+<linearGradient id="sky" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#8EC5E8"/><stop offset="1" stop-color="#8EC5E8" stop-opacity="0.35"/></linearGradient>
+<g id="card"><rect width="54" height="62" rx="5" fill="#FFFFFF" filter="url(#soft)"/><rect x="4" y="4" width="46" height="44" rx="3" fill="#FFFFFF"/></g>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 z" fill="#2B2420"/></marker>
+</defs>
+<rect width="960" height="340" rx="22" fill="#F8F0E4"/>
+<text x="30" y="44" font-size="22" font-weight="700" fill="#2B2420" text-anchor="start" font-family="Georgia,'Times New Roman',serif">1  Unsorted</text>
+<text x="360" y="44" font-size="22" font-weight="700" fill="#2B2420" text-anchor="start" font-family="Georgia,'Times New Roman',serif">2  Split into groups</text>
+<text x="710" y="44" font-size="22" font-weight="700" fill="#2B2420" text-anchor="start" font-family="Georgia,'Times New Roman',serif">3  Back in order</text>
+<g transform="translate(34 84) rotate(-14 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#sky)"/></g>
+<g transform="translate(98 74) rotate(8 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#coral)"/><circle cx="46" cy="8" r="9" fill="#2B2420"/><text x="46" y="12.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Segoe UI,Arial,sans-serif">?</text></g>
+<g transform="translate(166 92) rotate(-6 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#butter)"/></g>
+<g transform="translate(228 78) rotate(15 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#sky)"/></g>
+<g transform="translate(44 156) rotate(10 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#butter)"/><circle cx="46" cy="8" r="9" fill="#2B2420"/><text x="46" y="12.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Segoe UI,Arial,sans-serif">?</text></g>
+<g transform="translate(112 168) rotate(-12 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#coral)"/></g>
+<g transform="translate(182 170) rotate(6 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#sky)"/><circle cx="46" cy="8" r="9" fill="#2B2420"/><text x="46" y="12.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Segoe UI,Arial,sans-serif">?</text></g>
+<g transform="translate(240 156) rotate(-9 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#butter)"/></g>
+<g transform="translate(76 238) rotate(7 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#coral)"/></g>
+<g transform="translate(150 244) rotate(-10 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#butter)"/></g>
+<g transform="translate(216 236) rotate(12 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#sky)"/></g>
+<text x="160" y="322" font-size="14" font-weight="500" fill="#6B5D52" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif">Dates lost, order mixed up</text>
+<line x1="300" y1="190" x2="346" y2="190" stroke="#2B2420" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="323" y="174" font-size="13" font-weight="600" fill="#2B2420" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif">split</text>
+<line x1="652" y1="190" x2="698" y2="190" stroke="#2B2420" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="675" y="174" font-size="13" font-weight="600" fill="#2B2420" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif">sort</text>
+<rect x="352" y="70" width="296" height="68" rx="14" fill="#F2735B" fill-opacity="0.16" stroke="#F2735B" stroke-width="2"/>
+<text x="368" y="101" font-size="16" font-weight="700" fill="#2B2420" text-anchor="start" font-family="Segoe UI,Arial,sans-serif">Group photos</text>
+<text x="368" y="122" font-size="13" font-weight="400" fill="#6B5D52" text-anchor="start" font-family="Segoe UI,Arial,sans-serif">18 photos</text>
+<g transform="translate(500 84) scale(0.66) rotate(-8 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#coral)"/></g>
+<g transform="translate(546 84) scale(0.66) rotate(3 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#coral)"/></g>
+<g transform="translate(592 84) scale(0.66) rotate(9 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#coral)"/></g>
+<rect x="352" y="150" width="296" height="68" rx="14" fill="#F4C95D" fill-opacity="0.16" stroke="#F4C95D" stroke-width="2"/>
+<text x="368" y="181" font-size="16" font-weight="700" fill="#2B2420" text-anchor="start" font-family="Segoe UI,Arial,sans-serif">Food &amp; drinks</text>
+<text x="368" y="202" font-size="13" font-weight="400" fill="#6B5D52" text-anchor="start" font-family="Segoe UI,Arial,sans-serif">12 photos</text>
+<g transform="translate(500 164) scale(0.66) rotate(-8 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#butter)"/></g>
+<g transform="translate(546 164) scale(0.66) rotate(3 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#butter)"/></g>
+<g transform="translate(592 164) scale(0.66) rotate(9 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#butter)"/></g>
+<rect x="352" y="230" width="296" height="68" rx="14" fill="#8EC5E8" fill-opacity="0.16" stroke="#8EC5E8" stroke-width="2"/>
+<text x="368" y="261" font-size="16" font-weight="700" fill="#2B2420" text-anchor="start" font-family="Segoe UI,Arial,sans-serif">Selfies</text>
+<text x="368" y="282" font-size="13" font-weight="400" fill="#6B5D52" text-anchor="start" font-family="Segoe UI,Arial,sans-serif">6 photos</text>
+<g transform="translate(500 244) scale(0.66) rotate(-8 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#sky)"/></g>
+<g transform="translate(546 244) scale(0.66) rotate(3 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#sky)"/></g>
+<g transform="translate(592 244) scale(0.66) rotate(9 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#sky)"/></g>
+<text x="500" y="322" font-size="14" font-weight="500" fill="#6B5D52" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif">Grouped by what's in them</text>
+<line x1="726" y1="76" x2="726" y2="290" stroke="#2B2420" stroke-opacity="0.35" stroke-width="3" stroke-linecap="round"/>
+<circle cx="726" cy="100" r="8" fill="#F4C95D" stroke="#F8F0E4" stroke-width="3"/>
+<text x="744" y="105" font-size="15" font-weight="700" fill="#2B2420" text-anchor="start" font-family="Segoe UI,Arial,sans-serif">10:00</text>
+<g transform="translate(808 79) scale(0.66) rotate(-6 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#butter)"/></g>
+<g transform="translate(852 79) scale(0.66) rotate(3 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#butter)"/></g>
+<g transform="translate(896 79) scale(0.66) rotate(8 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#butter)"/></g>
+<circle cx="726" cy="180" r="8" fill="#F2735B" stroke="#F8F0E4" stroke-width="3"/>
+<text x="744" y="185" font-size="15" font-weight="700" fill="#2B2420" text-anchor="start" font-family="Segoe UI,Arial,sans-serif">13:00</text>
+<g transform="translate(808 159) scale(0.66) rotate(-6 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#coral)"/></g>
+<g transform="translate(852 159) scale(0.66) rotate(3 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#coral)"/></g>
+<g transform="translate(896 159) scale(0.66) rotate(8 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#coral)"/></g>
+<circle cx="726" cy="260" r="8" fill="#8EC5E8" stroke="#F8F0E4" stroke-width="3"/>
+<text x="744" y="265" font-size="15" font-weight="700" fill="#2B2420" text-anchor="start" font-family="Segoe UI,Arial,sans-serif">16:00</text>
+<g transform="translate(808 239) scale(0.66) rotate(-6 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#sky)"/></g>
+<g transform="translate(852 239) scale(0.66) rotate(3 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#sky)"/></g>
+<g transform="translate(896 239) scale(0.66) rotate(8 27 31)"><use xlink:href="#card"/><rect x="4" y="4" width="46" height="44" rx="3" fill="url(#sky)"/></g>
+<text x="830" y="322" font-size="14" font-weight="500" fill="#6B5D52" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif">One flat folder, dated and in order</text>
+</svg>

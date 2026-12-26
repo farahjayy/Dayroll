@@ -50,6 +50,10 @@ You come home from an event with 200 photos from five phones. Half arrived throu
 
 **Dayroll fixes that.** It groups the photos, lets you decide when each group happened, and writes clean, correctly dated copies into one tidy folder.
 
+<div align="center">
+<img src="docs/images/problem-to-solution.svg" alt="Unsorted photos are split into groups, then written back in order" width="900">
+</div>
+
 ```text
 BEFORE                                  AFTER  ("outing mokkys - Dayroll")
 IMG-20261214-WA0529.jpg   (no date)     20261214_100000_outing_001.jpg   10:00 +08:00
