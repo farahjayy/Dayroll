@@ -16,10 +16,6 @@ A private, local app that fixes the dates and order of an event's photos and vid
 
 <br>
 
-<img src="docs/screenshots/polaroids.svg" alt="Two stacks of tilted polaroid photos, as on the Dayroll home screen" width="620">
-
-<br><br>
-
 <sub>built with</sub>
 
 <p>
